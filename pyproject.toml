@@ -4,7 +4,13 @@ version = "0.1.0"
 description = "Budget-constrained ad targeting from uplift scores, with a stopping rule and confidence intervals."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "duckdb>=2.0.1",
+    "lightgbm>=4.7.0",
+    "numpy>=2.5.5",
+    "pyarrow>=27.0.0",
+    "scikit-learn>=1.10.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -21,6 +27,11 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# Neither package ships type information.
+module = ["pyarrow", "sklearn.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
