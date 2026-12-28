@@ -1,0 +1,11 @@
+# Environment and caches
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.env
+
+# Data and generated outputs: the dataset licence forbids redistribution
+data/
+outputs/
