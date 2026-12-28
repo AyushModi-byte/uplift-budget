@@ -1,0 +1,572 @@
+{
+  "data_preparation": {
+    "date": "2026-12-29",
+    "commit": "cf59cf56c79a05ad4a2161286db42b0e62eb8cdf",
+    "dirty": false,
+    "hardware": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+      "cpu_count": 16,
+      "python": "3.12.16",
+      "duckdb": "2.0.1"
+    },
+    "dataset": {
+      "name": "Criteo Uplift v2.1",
+      "url": "https://huggingface.co/datasets/criteo/criteo-uplift/resolve/main/criteo-research-uplift-v2.1.csv.gz",
+      "sha256": "2716e1bf0fd157a93b5bf86924d9088419dfbac2022c6cd90030220634f616dc",
+      "sha256_matches_published": true,
+      "rows": 13979592,
+      "expected_rows": 13979592
+    },
+    "seed": 2026,
+    "structure": {
+      "rows": 13979592,
+      "split_rows": {
+        "train": 8387753,
+        "validation": 2795919,
+        "test": 2795920
+      },
+      "split_shares": {
+        "train": 0.5999998426277391,
+        "validation": 0.20000004291970752,
+        "test": 0.20000011445255342
+      },
+      "violations": {
+        "null_row_id": 0,
+        "null_f0": 0,
+        "null_f1": 0,
+        "null_f2": 0,
+        "null_f3": 0,
+        "null_f4": 0,
+        "null_f5": 0,
+        "null_f6": 0,
+        "null_f7": 0,
+        "null_f8": 0,
+        "null_f9": 0,
+        "null_f10": 0,
+        "null_f11": 0,
+        "null_treatment": 0,
+        "null_conversion": 0,
+        "null_visit": 0,
+        "null_exposure": 0,
+        "null_split": 0,
+        "nan_f0": 0,
+        "nan_f1": 0,
+        "nan_f2": 0,
+        "nan_f3": 0,
+        "nan_f4": 0,
+        "nan_f5": 0,
+        "nan_f6": 0,
+        "nan_f7": 0,
+        "nan_f8": 0,
+        "nan_f9": 0,
+        "nan_f10": 0,
+        "nan_f11": 0,
+        "not_binary_treatment": 0,
+        "not_binary_conversion": 0,
+        "not_binary_visit": 0,
+        "not_binary_exposure": 0,
+        "duplicate_row_ids": 0,
+        "exposed_control": 0,
+        "conversion_without_visit": 0
+      },
+      "duplicate_feature_rows": 3560505,
+      "failures": []
+    },
+    "sample_structure": {
+      "rows": 1397953,
+      "split_rows": {
+        "train": 838773,
+        "validation": 279590,
+        "test": 279590
+      },
+      "split_shares": {
+        "train": 0.6000008583979576,
+        "validation": 0.1999995708010212,
+        "test": 0.1999995708010212
+      },
+      "violations": {
+        "null_row_id": 0,
+        "null_f0": 0,
+        "null_f1": 0,
+        "null_f2": 0,
+        "null_f3": 0,
+        "null_f4": 0,
+        "null_f5": 0,
+        "null_f6": 0,
+        "null_f7": 0,
+        "null_f8": 0,
+        "null_f9": 0,
+        "null_f10": 0,
+        "null_f11": 0,
+        "null_treatment": 0,
+        "null_conversion": 0,
+        "null_visit": 0,
+        "null_exposure": 0,
+        "null_split": 0,
+        "nan_f0": 0,
+        "nan_f1": 0,
+        "nan_f2": 0,
+        "nan_f3": 0,
+        "nan_f4": 0,
+        "nan_f5": 0,
+        "nan_f6": 0,
+        "nan_f7": 0,
+        "nan_f8": 0,
+        "nan_f9": 0,
+        "nan_f10": 0,
+        "nan_f11": 0,
+        "not_binary_treatment": 0,
+        "not_binary_conversion": 0,
+        "not_binary_visit": 0,
+        "not_binary_exposure": 0,
+        "duplicate_row_ids": 0,
+        "exposed_control": 0,
+        "conversion_without_visit": 0
+      },
+      "duplicate_feature_rows": 58869,
+      "failures": []
+    },
+    "balance": {
+      "treatment_share_by_split": {
+        "test": 0.85,
+        "train": 0.8500002324818101,
+        "validation": 0.8499999463503771
+      },
+      "standardized_mean_differences": {
+        "f0": -0.0068656183722508105,
+        "f1": 0.02399440067930254,
+        "f2": -0.006240994545338078,
+        "f3": -0.04883634026324001,
+        "f4": 0.007965661878540878,
+        "f5": -0.03055683066041503,
+        "f6": -0.04044806888649294,
+        "f7": 0.021269529975819216,
+        "f8": -0.022433335895262703,
+        "f9": 0.024001057734559655,
+        "f10": 0.010563463240729279,
+        "f11": -0.005159527979024234
+      },
+      "max_abs_smd": 0.04883634026324001,
+      "treatment_classifier": {
+        "auc": 0.5090523767209106,
+        "ci95_low": 0.5081089277340131,
+        "ci95_high": 0.5099958257078082
+      },
+      "sensitivity_check_needed": true
+    },
+    "rates": {
+      "train_and_validation": {
+        "splits": [
+          "train",
+          "validation"
+        ],
+        "rows": 11183672,
+        "treated_share": 0.8500001609489263,
+        "exposure_rate_treated": 0.0360700150839622,
+        "arms": {
+          "control": {
+            "rows": 1677549,
+            "conversion": 3250,
+            "visit": 63976,
+            "exposure": 0
+          },
+          "treated": {
+            "rows": 9506123,
+            "conversion": 29368,
+            "visit": 461826,
+            "exposure": 342886
+          }
+        },
+        "conversion": {
+          "rate_treated": 0.0030893772361245482,
+          "rate_control": 0.0019373502651785432,
+          "uplift": 0.001152026970946005,
+          "uplift_ci95": [
+            0.001076711894787725,
+            0.001227342047104285
+          ]
+        },
+        "visit": {
+          "rate_treated": 0.048581950812123936,
+          "rate_control": 0.03813659094309615,
+          "uplift": 0.010445359869027789,
+          "uplift_ci95": [
+            0.01012492612275902,
+            0.010765793615296558
+          ]
+        }
+      },
+      "train": {
+        "splits": [
+          "train"
+        ],
+        "rows": 8387753,
+        "treated_share": 0.8500002324818101,
+        "exposure_rate_treated": 0.036015945933512046,
+        "arms": {
+          "control": {
+            "rows": 1258161,
+            "conversion": 2437,
+            "visit": 47952,
+            "exposure": 0
+          },
+          "treated": {
+            "rows": 7129592,
+            "conversion": 22026,
+            "visit": 346955,
+            "exposure": 256779
+          }
+        },
+        "conversion": {
+          "rate_treated": 0.0030893773444539323,
+          "rate_control": 0.0019369540146292883,
+          "uplift": 0.001152423329824644,
+          "uplift_ci95": [
+            0.001065463879084084,
+            0.001239382780565204
+          ]
+        },
+        "visit": {
+          "rate_treated": 0.04866407502701417,
+          "rate_control": 0.0381127693514582,
+          "uplift": 0.01055130567555597,
+          "uplift_ci95": [
+            0.010181337378503392,
+            0.010921273972608546
+          ]
+        }
+      },
+      "validation": {
+        "splits": [
+          "validation"
+        ],
+        "rows": 2795919,
+        "treated_share": 0.8499999463503771,
+        "exposure_rate_treated": 0.03623222251256138,
+        "arms": {
+          "control": {
+            "rows": 419388,
+            "conversion": 813,
+            "visit": 16024,
+            "exposure": 0
+          },
+          "treated": {
+            "rows": 2376531,
+            "conversion": 7342,
+            "visit": 114871,
+            "exposure": 86107
+          }
+        },
+        "conversion": {
+          "rate_treated": 0.0030893769111364424,
+          "rate_control": 0.0019385390139918166,
+          "uplift": 0.0011508378971446258,
+          "uplift_ci95": [
+            0.00100017185445141,
+            0.0013015039398378415
+          ]
+        },
+        "visit": {
+          "rate_treated": 0.048335578202009566,
+          "rate_control": 0.038208055547607464,
+          "uplift": 0.010127522654402102,
+          "uplift_ci95": [
+            0.009486464538024273,
+            0.010768580770779931
+          ]
+        }
+      }
+    },
+    "precision": [
+      {
+        "eval_set": "validation",
+        "share": 0.01,
+        "rows": 27959,
+        "outcome": "conversion",
+        "se": 0.0007684740748052938,
+        "detectable_uplift": 0.0019107914679680994,
+        "average_uplift_over_se": 1.499625514519316
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.01,
+        "rows": 27959,
+        "outcome": "visit",
+        "se": 0.0032694668878831706,
+        "detectable_uplift": 0.008129447224038404,
+        "average_uplift_over_se": 3.2272251218263457
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.04,
+        "rows": 111837,
+        "outcome": "conversion",
+        "se": 0.0003842370374026469,
+        "detectable_uplift": 0.0009553957339840497,
+        "average_uplift_over_se": 2.999251029038632
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.04,
+        "rows": 111837,
+        "outcome": "visit",
+        "se": 0.0016347334439415853,
+        "detectable_uplift": 0.004064723612019202,
+        "average_uplift_over_se": 6.454450243652691
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.05,
+        "rows": 139796,
+        "outcome": "conversion",
+        "se": 0.0003436720540421791,
+        "detectable_uplift": 0.0008545319226406564,
+        "average_uplift_over_se": 3.3532645912582884
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.05,
+        "rows": 139796,
+        "outcome": "visit",
+        "se": 0.0014621500422982905,
+        "detectable_uplift": 0.0036355993224893666,
+        "average_uplift_over_se": 7.21629475109875
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.1,
+        "rows": 279592,
+        "outcome": "conversion",
+        "se": 0.00024301283991753445,
+        "detectable_uplift": 0.0006042453172395864,
+        "average_uplift_over_se": 4.742232263182944
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.1,
+        "rows": 279592,
+        "outcome": "visit",
+        "se": 0.0010338962100213186,
+        "detectable_uplift": 0.0025707569346094493,
+        "average_uplift_over_se": 10.20538190708563
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.2,
+        "rows": 559184,
+        "outcome": "conversion",
+        "se": 0.00017183602702108955,
+        "detectable_uplift": 0.0004272659613203282,
+        "average_uplift_over_se": 6.706529182516577
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.2,
+        "rows": 559184,
+        "outcome": "visit",
+        "se": 0.0007310750211491452,
+        "detectable_uplift": 0.0018177996612446833,
+        "average_uplift_over_se": 14.4325895021975
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.3,
+        "rows": 838776,
+        "outcome": "conversion",
+        "se": 0.00014030352854292396,
+        "detectable_uplift": 0.00034886119656484606,
+        "average_uplift_over_se": 8.213787221125203
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.3,
+        "rows": 838776,
+        "outcome": "visit",
+        "se": 0.0005969202551699422,
+        "detectable_uplift": 0.0014842272082178627,
+        "average_uplift_over_se": 17.676239973716473
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.5,
+        "rows": 1397960,
+        "outcome": "conversion",
+        "se": 0.0001086786458921763,
+        "detectable_uplift": 0.00027022672088672817,
+        "average_uplift_over_se": 10.603953705569737
+      },
+      {
+        "eval_set": "validation",
+        "share": 0.5,
+        "rows": 1397960,
+        "outcome": "visit",
+        "se": 0.0004623724414574135,
+        "detectable_uplift": 0.001149677451883142,
+        "average_uplift_over_se": 22.819927680589913
+      },
+      {
+        "eval_set": "validation",
+        "share": 1.0,
+        "rows": 2795919,
+        "outcome": "conversion",
+        "se": 7.684740748052939e-05,
+        "detectable_uplift": 0.00019107914679680996,
+        "average_uplift_over_se": 14.996255145193158
+      },
+      {
+        "eval_set": "validation",
+        "share": 1.0,
+        "rows": 2795919,
+        "outcome": "visit",
+        "se": 0.00032694668878831707,
+        "detectable_uplift": 0.0008129447224038404,
+        "average_uplift_over_se": 32.272251218263456
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.01,
+        "rows": 2796,
+        "outcome": "conversion",
+        "se": 0.002430136656330669,
+        "detectable_uplift": 0.006042473703604998,
+        "average_uplift_over_se": 0.47422161499539706
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.01,
+        "rows": 2796,
+        "outcome": "visit",
+        "se": 0.010338997230215361,
+        "detectable_uplift": 0.025707656695961752,
+        "average_uplift_over_se": 1.0205347231083632
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.04,
+        "rows": 11184,
+        "outcome": "conversion",
+        "se": 0.0012150683281653345,
+        "detectable_uplift": 0.003021236851802499,
+        "average_uplift_over_se": 0.9484432299907941
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.04,
+        "rows": 11184,
+        "outcome": "visit",
+        "se": 0.005169498615107681,
+        "detectable_uplift": 0.012853828347980876,
+        "average_uplift_over_se": 2.0410694462167265
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.05,
+        "rows": 13980,
+        "outcome": "conversion",
+        "se": 0.0010867901516338839,
+        "detectable_uplift": 0.0027022763907031374,
+        "average_uplift_over_se": 1.0603917675294416
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.05,
+        "rows": 13980,
+        "outcome": "visit",
+        "se": 0.004623740125188718,
+        "detectable_uplift": 0.011496813582879625,
+        "average_uplift_over_se": 2.281985014269226
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.1,
+        "rows": 27959,
+        "outcome": "conversion",
+        "se": 0.0007684766859470755,
+        "detectable_uplift": 0.001910797960506497,
+        "average_uplift_over_se": 1.4996204190689144
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.1,
+        "rows": 27959,
+        "outcome": "visit",
+        "se": 0.0032694779969652792,
+        "detectable_uplift": 0.008129474846491791,
+        "average_uplift_over_se": 3.2272141563116996
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.2,
+        "rows": 55918,
+        "outcome": "conversion",
+        "se": 0.0005433950758169419,
+        "detectable_uplift": 0.0013511381953515687,
+        "average_uplift_over_se": 2.1207835350588833
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.2,
+        "rows": 55918,
+        "outcome": "visit",
+        "se": 0.002311870062594359,
+        "detectable_uplift": 0.005748406791439812,
+        "average_uplift_over_se": 4.563970028538452
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.3,
+        "rows": 83877,
+        "outcome": "conversion",
+        "se": 0.0004436802214974956,
+        "detectable_uplift": 0.001103199716865414,
+        "average_uplift_over_se": 2.5974187578950914
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.3,
+        "rows": 83877,
+        "outcome": "visit",
+        "se": 0.0018876340016574622,
+        "detectable_uplift": 0.004693554490992327,
+        "average_uplift_over_se": 5.589698885637393
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.5,
+        "rows": 139795,
+        "outcome": "conversion",
+        "se": 0.0003436732217802837,
+        "detectable_uplift": 0.0008545348261920973,
+        "average_uplift_over_se": 3.353253197484814
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 0.5,
+        "rows": 139795,
+        "outcome": "visit",
+        "se": 0.001462155010430843,
+        "detectable_uplift": 0.003635611675626062,
+        "average_uplift_over_se": 7.216270231462593
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 1.0,
+        "rows": 279590,
+        "outcome": "conversion",
+        "se": 0.00024301366563306688,
+        "detectable_uplift": 0.0006042473703604997,
+        "average_uplift_over_se": 4.742216149953971
+      },
+      {
+        "eval_set": "sample_validation",
+        "share": 1.0,
+        "rows": 279590,
+        "outcome": "visit",
+        "se": 0.0010338997230215363,
+        "detectable_uplift": 0.002570765669596176,
+        "average_uplift_over_se": 10.205347231083632
+      }
+    ]
+  }
+}
