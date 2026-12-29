@@ -16,20 +16,20 @@
 - `src/uplift_budget/checks.py`: structural checks, standardised mean differences and the treatment classifier AUC.
 - `src/uplift_budget/rates.py`: per-arm outcome rates, uplift intervals and the precision table.
 - `src/uplift_budget/prepare.py`: runs the data milestone end to end and writes its section of `results.json`.
-- `src/uplift_budget/record.py`: date, commit and hardware for each run, and writing a section of `results.json`.
-- `src/uplift_budget/models.py`: LightGBM fitting with early stopping, per-arm outcome models, the S-learner and the clipped propensity.
+- `src/uplift_budget/record.py`: date, commit, hardware and dataset for each run, and writing a section of `results.json`.
+- `src/uplift_budget/models.py`: LightGBM fitting with early stopping, per-arm outcome models, the S-learner, the clipped propensity, and the fit of every model for one seed with the AIPW scores and ranking scores it gives.
 - `src/uplift_budget/evaluate.py`: AIPW, plain and within-group plain row scores, the split of the pooled plain estimate, rankings with seeded tie-breaking, budget and group estimates, gain terms, paired differences, the Qini coefficient.
-- `src/uplift_budget/baseline.py`: fits the models on train, evaluates random targeting and the conversion model on validation, and writes its section of `results.json`.
+- `src/uplift_budget/baseline.py`: evaluates random targeting and the conversion model on validation with the models fitted on train, runs the sensitivity checks, and writes its section of `results.json`.
 - `src/uplift_budget/compare.py`: adds the S-learner and T-learner to the baseline fit, applies the decision rule, and writes the `uplift_models` section of `results.json`.
 - `src/uplift_budget/decide.py`: the three stopping rules with adjusted and plain estimates, their stopping points, net values and gain shares over budgets and costs on validation, the split of the pooled plain estimate, the synthetic check against known uplift, and the `decision` section of `results.json`.
 - `src/uplift_budget/final.py`: the test plan as one command: refits the frozen models, re-evaluates validation with the saved stopping points and stops unless it reproduces the saved numbers, then reads the test split once and writes the `final` section of `results.json`.
-- `src/uplift_budget/posthoc.py`: the two stop comparisons added after the test run, from the saved group estimates, written to the `added_after_test_run` section of `results.json`.
+- `src/uplift_budget/posthoc.py`: results added after the test run, from saved estimates only: the two stop comparisons and the budget at which the gain share reaches 80%, written to the `added_after_test_run` section of `results.json`.
 - `src/uplift_budget/simulator.py`: reads the saved test results and turns a budget and cost into stop, contacts, extra conversions and net value with intervals; draws the README chart.
 - `src/uplift_budget/app.py`: the Streamlit budget simulator page.
 - `docs/demo.gif`: README demo of the budget simulator, recorded from the real page reading saved test results.
 - `docs/net_value.png`: README chart, net value by stopping point on test, drawn by `simulator.py`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
-- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`, `tests/test_simulator.py`, `tests/test_posthoc.py`: tests on synthetic data; CI never downloads the dataset.
+- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`, `tests/test_simulator.py`, `tests/test_posthoc.py`, `tests/test_record.py`: tests on synthetic data; CI never downloads the dataset.
 
 ## Work log
 
@@ -148,6 +148,14 @@
 - **Limitations moved from the README:** float32 storage merges some distinct values of f2 and f10 (see Data preparation and checks); the effect is expected to be small but has not been measured. The data file is likely the corrected v2.1 release, but that is unconfirmed: the Criteo page redirects to Hugging Face, and its erratum could not be read. Hashed features and merged advertisers now share one README line with the population limit.
 - **Comparison results refreshed:** `posthoc` was rerun on the clean tree at commit edd24be, so `added_after_test_run` now records `dirty: false` instead of commit be1e4da with `dirty: true`. Every value, and every other section of `results.json`, is unchanged.
 - **Metric before and after:** none; no estimate changed.
+
+### 2026-12-29: Review fixes
+
+- **What changed:** Tests for the test-run safety checks (refusing uncommitted code and a second test read, the rehearsal comparison), the uplift model decision rule, the stopping-point grid, gain shares and writing `results.json`; 13 new tests. Model fitting and the `Rows` type moved from `baseline.py` to `models.py`, because `compare`, `decide` and `final` all used it. `prepare` loads the treatment classifier rows with `data.load_rows`, and `checks.load_features` is gone. Duplicate constants and helpers were merged: `Z95`, the estimator names, `spread`, and the console interval format of `final` and `posthoc`; the simulator page keeps its own formatter, because it formats lists with thousands separators. The dataset record comes from `record.dataset_info`. The simulator loads matplotlib only when drawing the README chart. Renamed `simulator.RULES` to `RULE_LABELS`, `evaluate.contribution` to `budget_contribution` and `evaluate.ratio` to `ratio_of_means`. LightGBM's thread count is pinned to 16, the default on the machine that produced the saved results, because its deterministic mode holds only for a fixed thread count.
+- **Rehearsal:** after these changes, `final --rehearse` reproduced every saved validation number with a largest difference of 0.0, and `results.json` was unchanged. Pinning threads makes runs repeatable across thread counts on one machine; other CPUs have not been tried.
+- **README corrections:** the comparison with random targeting is the paired difference, 8.27 (6.94 to 9.61), instead of a ratio of two noisy estimates; the plain estimate over all records is described as 17% above the adjusted one, not as an overstatement, since the adjusted estimate is not known to be the truth; the S-learner is indistinguishable from the conversion model rather than matching it; the bottom line describes what the policy does; `final` is noted as not rerunnable.
+- **Added after the test run:** the brief's budget needed to reach 80% of the total gain. `posthoc` reads it from the saved gain shares, so only the budget grid is known: on test it is reached between 1% and 5% (adjusted share at 5%: 0.813, 0.755 to 0.871, an interval that includes 0.80; within-group plain 0.792), on validation between 5% and 10% (share at 5%: 0.770). Written to `added_after_test_run.budget_reaching_gain_target`; every other value in that section and in `results.json` is unchanged.
+- **Metric before and after:** none; no saved estimate changed.
 
 ## Test plan
 
