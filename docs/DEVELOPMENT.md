@@ -8,7 +8,7 @@
 - `uv.lock`: exact versions of all dependencies.
 - `.python-version`: Python version used by uv.
 - `.gitignore`: keeps the environment, caches, data and generated outputs out of git.
-- `.github/workflows/ci.yml`: runs ruff, mypy and pytest on every push and pull request.
+- `.github/workflows/ci.yml`: installs every dependency group and runs ruff, mypy and pytest on every push and pull request.
 - `results.json`: every reported number, with date, commit, dataset hash and hardware.
 - `src/uplift_budget/config.py`: paths, data URL and hash, seed, split fractions, stopping groups, budgets, the cost grid, balance thresholds and the synthetic check settings.
 - `src/uplift_budget/data.py`: download with hash check, CSV to Parquet, seeded stratified split and sample.
@@ -22,8 +22,12 @@
 - `src/uplift_budget/compare.py`: adds the S-learner and T-learner to the baseline fit, applies the decision rule, and writes the `uplift_models` section of `results.json`.
 - `src/uplift_budget/decide.py`: the three stopping rules with adjusted and plain estimates, their stopping points, net values and gain shares over budgets and costs on validation, the split of the pooled plain estimate, the synthetic check against known uplift, and the `decision` section of `results.json`.
 - `src/uplift_budget/final.py`: the test plan as one command: refits the frozen models, re-evaluates validation with the saved stopping points and stops unless it reproduces the saved numbers, then reads the test split once and writes the `final` section of `results.json`.
+- `src/uplift_budget/posthoc.py`: the two stop comparisons added after the test run, from the saved group estimates, written to the `added_after_test_run` section of `results.json`.
+- `src/uplift_budget/simulator.py`: reads the saved test results and turns a budget and cost into stop, contacts, extra conversions and net value with intervals; draws the README chart.
+- `src/uplift_budget/app.py`: the Streamlit budget simulator page.
+- `docs/net_value.png`: README chart, net value by stopping point on test, drawn by `simulator.py`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
-- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`: tests on synthetic data; CI never downloads the dataset.
+- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`, `tests/test_simulator.py`, `tests/test_posthoc.py`: tests on synthetic data; CI never downloads the dataset.
 
 ## Work log
 
@@ -112,6 +116,14 @@
   - Contacting everyone at budget 100%, r = 1, net value per member of the population: AIPW 0.053 (-0.096 to 0.203) [-0.017 (-0.164 to 0.130)]; within-group plain -0.070 (-0.225 to 0.085) [-0.113 (-0.270 to 0.043)]. Close to break-even on both splits: every interval includes zero. The main result is therefore mostly the gain from stopping at 10%, not from avoiding a loss.
   - **Added after the test run, not in the committed plan:** at r = 1 the point rule stops at 10%; how much that beats its neighbouring stops. Each is share x (uplift - r) of the group between the stops, with that group's interval, from the saved group estimates; no data was read again. The point estimates equal the differences in the saved net-value grid; the intervals ignore the small covariance from centring each budget's scores, so they are close to, not exactly, the paired intervals. Stopping at 10% minus at 5% (the 5-10% group): AIPW 0.036 (-0.009 to 0.080) [0.069 (0.028 to 0.111)]; within-group plain 0.032 (-0.013 to 0.077) [0.069 (0.028 to 0.111)]. Stopping at 10% minus at 20% (minus the 10-20% group): AIPW 0.044 (0.006 to 0.082) [0.034 (-0.003 to 0.072)]; within-group plain 0.044 (0.006 to 0.082) [0.035 (-0.003 to 0.073)]. On test the 5-10% group no longer clearly pays for its contacts at r = 1, while the gain from not going on to 20% is now clearly positive.
 - **Metric before and after:** main result 0.793 on validation (optimistic, cutoffs chosen there); 0.789 on test (honest for these cutoffs).
+
+### 2026-12-29: Budget simulator and README
+
+- **What changed:** `simulator.py` and `app.py` add a Streamlit page that reads only `final.test` in `results.json`. Inputs are a budget and a cost from the saved grid. It shows where the main rule stops, the contacts, the extra conversions and the net value, each with a 95% interval, beside the cautious rule and spending the whole budget, and a chart of net value by stopping point. Extra conversions are net value plus the contact cost, which is fixed once the stop is known, so their interval is the net-value interval shifted. Streamlit and matplotlib are in a separate `app` dependency group; CI installs all groups. 3 new tests. The README now leads with the question and the test answer, has a test results table with validation beside it, one chart, and states what the results do not show.
+- **Why:** The brief asks for a simulator that answers "with this budget and cost, where do I stop and what do I get", without shipping the data, whose licence forbids redistribution.
+- **Failed attempt:** the page first drew the chart with `st.pyplot`; the image never loaded, because Streamlit 1.59.1's media endpoint fails under Starlette 1.11.2 ("Expected ASGI message 'http.response.start'"). Pinning Starlette below 1.11 did not fix it. The page now draws the chart with `st.vega_lite_chart`, which needs no media endpoint; matplotlib draws only the README image.
+- **Comparisons added after the test run:** the 10% against 5% and 10% against 20% stops at r = 1, computed by hand in the final test run entry, were not in `results.json`. `posthoc.py` now computes them from `final.validation.groups` and `final.test.groups` and writes them to a separate `added_after_test_run` section, with the intervals marked approximate; the `final` section is unchanged. The values match the hand-computed ones to three decimals. The section records commit be1e4da with `dirty: true`, because it was written before this change was committed. 2 new tests.
+- **Metric before and after:** none; no estimate changed. The page's numbers at budget 100% and cost 1 match the main result in `final.test`.
 
 ## Test plan
 

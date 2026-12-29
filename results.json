@@ -72734,5 +72734,107 @@
       ]
     },
     "note": "validation net values are optimistic: the cutoffs were chosen on them"
+  },
+  "added_after_test_run": {
+    "date": "2026-12-29",
+    "commit": "be1e4da5de93d3c753165b97ad81f3fe4b6b0cc7",
+    "dirty": true,
+    "hardware": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+      "cpu_count": 16,
+      "python": "3.12.16",
+      "duckdb": "2.0.1",
+      "lightgbm": "4.7.0"
+    },
+    "label": "added after the test run, not in the committed test plan",
+    "source": "final.validation.groups and final.test.groups; no data read",
+    "budget": 1.0,
+    "cost_ratio": 0.001,
+    "intervals": "approximate: group standard errors combined as if independent",
+    "validation": [
+      {
+        "stop": 0.1,
+        "minus_stop": 0.05,
+        "aipw": {
+          "estimate": 6.944562089193987e-05,
+          "se": 2.092268833456836e-05,
+          "ci95": [
+            2.843790529642957e-05,
+            0.00011045333648745018
+          ]
+        },
+        "plain": {
+          "estimate": 6.913232114607619e-05,
+          "se": 2.113875948328399e-05,
+          "ci95": [
+            2.7701113880985057e-05,
+            0.00011056352841116733
+          ]
+        }
+      },
+      {
+        "stop": 0.1,
+        "minus_stop": 0.2,
+        "aipw": {
+          "estimate": 3.4402588555344686e-05,
+          "se": 1.9264384862364082e-05,
+          "ci95": [
+            -3.3549119592075135e-06,
+            7.216008906989688e-05
+          ]
+        },
+        "plain": {
+          "estimate": 3.47151536277266e-05,
+          "se": 1.9398219674674738e-05,
+          "ci95": [
+            -3.3046582988321675e-06,
+            7.273496555428537e-05
+          ]
+        }
+      }
+    ],
+    "test": [
+      {
+        "stop": 0.1,
+        "minus_stop": 0.05,
+        "aipw": {
+          "estimate": 3.5916874291759954e-05,
+          "se": 2.2686298699135487e-05,
+          "ci95": [
+            -8.547454101063472e-06,
+            8.038120268458338e-05
+          ]
+        },
+        "plain": {
+          "estimate": 3.2397631508513426e-05,
+          "se": 2.291595341581084e-05,
+          "ci95": [
+            -1.2516811857873436e-05,
+            7.731207487490029e-05
+          ]
+        }
+      },
+      {
+        "stop": 0.1,
+        "minus_stop": 0.2,
+        "aipw": {
+          "estimate": 4.3814857686718533e-05,
+          "se": 1.9279077049006047e-05,
+          "ci95": [
+            6.0285610154939455e-06,
+            8.160115435794311e-05
+          ]
+        },
+        "plain": {
+          "estimate": 4.418653823071446e-05,
+          "se": 1.933087113725705e-05,
+          "ci95": [
+            6.2987270119058155e-06,
+            8.20743494495231e-05
+          ]
+        }
+      }
+    ]
   }
 }
