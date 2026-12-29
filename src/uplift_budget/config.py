@@ -42,6 +42,8 @@ MODEL_PARAMS = {
     "bagging_fraction": 0.8,
     "bagging_freq": 1,
     "deterministic": True,
+    # LightGBM is deterministic only for a fixed thread count; the saved results used 16.
+    "num_threads": 16,
     "verbose": -1,
 }
 MAX_ROUNDS = 1000
