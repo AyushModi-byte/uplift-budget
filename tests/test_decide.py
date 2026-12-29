@@ -1,3 +1,4 @@
+from itertools import pairwise
 from math import isclose
 from typing import Any
 
@@ -108,3 +109,45 @@ def test_plain_estimate_is_biased_upward_in_the_confounded_synthetic_data() -> N
     t, y = rows["treatment"], rows["conversion"]
     plain = y[t == 1].mean() - y[t == 0].mean()
     assert plain - rows["uplift"].mean() > 0.001
+
+
+def falling_groups() -> list[dict[str, Any]]:
+    """Groups on the real edges whose uplift falls from 50 to 0.05 per 1,000."""
+    estimates = [0.05, 0.01, 0.003, 0.0008, 0.0002, 0.00005]
+    edges = config.GROUP_EDGES
+    return [group(a, b, u, u, u / 4) for (a, b), u in zip(pairwise(edges), estimates, strict=True)]
+
+
+def test_stopping_points_cover_the_grid_and_never_exceed_the_budget() -> None:
+    stops = decide.stopping_points(falling_groups())
+    assert len(stops) == len(config.BUDGETS) * len(config.COST_RATIOS)
+    for s in stops:
+        assert s["full_budget"] == s["budget"]
+        assert all(s[rule] <= s["budget"] for rule in decide.RULES)
+        assert s["lower_adjusted"] <= s["point_adjusted"]
+
+
+def test_a_higher_cost_never_stops_later() -> None:
+    stops = decide.stopping_points(falling_groups())
+    for budget in config.BUDGETS:
+        point = [s["point_adjusted"] for s in stops if s["budget"] == budget]
+        assert point == sorted(point, reverse=True)
+
+
+def test_gain_shares_are_the_budget_times_the_ratio_of_mean_scores() -> None:
+    rng = np.random.default_rng(0)
+    n = 10_000
+    t = (rng.random(n) < 0.85).astype(np.int64)
+    y = (rng.random(n) < np.where(t == 1, 0.2, 0.1)).astype(np.int64)
+    judges = {"aipw": 0.1 + rng.normal(size=n), "plain": 0.1 + rng.normal(size=n)}
+    order = rng.permutation(n)
+
+    shares = decide.gain_shares(order, y, t, judges)
+
+    assert [s["budget"] for s in shares] == list(config.BUDGETS)
+    top = order[:1000]
+    for k, scores in judges.items():
+        expected = 0.1 * scores[top].mean() / scores.mean()
+        assert isclose(next(s for s in shares if s["budget"] == 0.1)[k]["estimate"], expected)
+        assert isclose(shares[-1][k]["estimate"], 1.0)
+    assert isclose(shares[-1]["plain_pooled"]["estimate"], 1.0)
