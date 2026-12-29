@@ -4,35 +4,11 @@ Run with: uv run python -m uplift_budget.prepare
 """
 
 import itertools
-import json
-import os
-import platform
-import subprocess
-from datetime import date
 from typing import Any
 
 import duckdb
 
-from uplift_budget import checks, config, data, rates
-
-
-def git_commit() -> dict[str, Any]:
-    def git(*args: str) -> str:
-        return subprocess.run(
-            ["git", *args], check=True, capture_output=True, text=True
-        ).stdout.strip()
-
-    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
-
-
-def hardware() -> dict[str, Any]:
-    return {
-        "platform": platform.platform(),
-        "processor": platform.processor(),
-        "cpu_count": os.cpu_count(),
-        "python": platform.python_version(),
-        "duckdb": duckdb.__version__,
-    }
+from uplift_budget import checks, config, data, rates, record
 
 
 def stopping_shares() -> list[float]:
@@ -68,9 +44,7 @@ def run_checks(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         "sample_validation": sample_structure["split_rows"]["validation"],
     }
     return {
-        "date": date.today().isoformat(),
-        **git_commit(),
-        "hardware": hardware(),
+        **record.run_info(),
         "dataset": {
             "name": "Criteo Uplift v2.1",
             "url": config.DATA_URL,
@@ -96,12 +70,6 @@ def run_checks(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     }
 
 
-def write_results(section: str, values: dict[str, Any]) -> None:
-    results = json.loads(config.RESULTS_PATH.read_text()) if config.RESULTS_PATH.exists() else {}
-    results[section] = values
-    config.RESULTS_PATH.write_text(json.dumps(results, indent=2) + "\n")
-
-
 def main() -> None:
     data.download(config.DATA_URL, config.RAW_CSV, config.DATA_SHA256)
     data.build_dataset(config.RAW_CSV, config.FULL_PARQUET, config.SAMPLE_PARQUET)
@@ -110,7 +78,7 @@ def main() -> None:
         results = run_checks(con)
     finally:
         con.close()
-    write_results("data_preparation", results)
+    record.write_results("data_preparation", results)
     failures = results["structure"]["failures"] + results["sample_structure"]["failures"]
     if failures:
         raise SystemExit(f"Structural checks failed: {failures}")

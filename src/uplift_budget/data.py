@@ -11,6 +11,7 @@ from uplift_budget.config import (
     BINARY_COLUMNS,
     DUCKDB_MEMORY_LIMIT,
     FEATURES,
+    OUTCOMES,
     SAMPLE_FRACTION,
     SEED,
     SPLIT_FRACTIONS,
@@ -153,3 +154,35 @@ def build_dataset(csv_path: Path, full: Path, sample: Path) -> None:
     finally:
         con.close()
         interim.unlink(missing_ok=True)
+
+
+def load_rows(con: duckdb.DuckDBPyConnection, path: Path, split: str) -> dict[str, np.ndarray]:
+    """Feature matrix, treatment and outcomes of one split, in row order."""
+    rows = con.execute(
+        f"""
+        SELECT {", ".join(FEATURES)}, treatment, {", ".join(OUTCOMES)}
+        FROM read_parquet(?) WHERE split = ? ORDER BY row_id
+        """,
+        [path.as_posix(), split],
+    ).fetchnumpy()
+    return {
+        "features": np.column_stack([rows[f] for f in FEATURES]).astype(np.float32),
+        **{c: rows[c].astype(np.int64) for c in ["treatment", *OUTCOMES]},
+    }
+
+
+def seen_in_train(con: duckdb.DuckDBPyConnection, path: Path) -> np.ndarray:
+    """For each validation row, in row order, whether a train row has the same features."""
+    features = ", ".join(FEATURES)
+    rows = con.execute(
+        f"""
+        SELECT v.row_id, s.{FEATURES[0]} IS NOT NULL AS seen
+        FROM (SELECT row_id, {features} FROM read_parquet(?) WHERE split = 'validation') v
+        LEFT JOIN (
+            SELECT DISTINCT {features} FROM read_parquet(?) WHERE split = 'train'
+        ) s USING ({features})
+        ORDER BY v.row_id
+        """,
+        [path.as_posix(), path.as_posix()],
+    ).fetchnumpy()
+    return rows["seen"].astype(bool)

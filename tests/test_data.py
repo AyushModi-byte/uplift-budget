@@ -4,7 +4,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 import pytest
-from conftest import synthetic_columns, write_csv_gz
+from conftest import synthetic_columns, write_csv_gz, write_parquet
 
 from uplift_budget import data
 from uplift_budget.config import FEATURES, SAMPLE_FRACTION, SPLIT_FRACTIONS, SPLITS
@@ -89,3 +89,15 @@ def test_build_dataset_keeps_csv_order_and_writes_a_stratified_split_and_sample(
     assert abs(len(picked["row_id"]) - SAMPLE_FRACTION * n) <= 12
     assert picked["same_split"].all() and picked["same_row"].all()
     assert set(FEATURES) <= set(rows)
+
+
+def test_seen_in_train_flags_validation_rows_whose_features_appear_in_train(
+    tmp_path: Path,
+) -> None:
+    columns = synthetic_columns(10)
+    # Rows 0-2 and 5-7 are train, rows 3 and 8 are validation (see write_parquet).
+    for f in FEATURES:
+        columns[f][8] = columns[f][1]
+    path = tmp_path / "rows.parquet"
+    write_parquet(path, columns)
+    assert data.seen_in_train(duckdb.connect(), path).tolist() == [False, True]
