@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from uplift_budget import baseline, config, data, evaluate, models, record
-from uplift_budget.baseline import Rows
+from uplift_budget.models import Rows
 
 # Each rule's group statistic and estimator; the full-budget rule ignores the estimates.
 RULES: dict[str, tuple[str, str] | None] = {
@@ -245,7 +245,7 @@ def synthetic_check() -> dict[str, Any]:
 
 def run_validation(train: Rows, valid: Rows) -> dict[str, Any]:
     seed = config.MODEL_SEEDS[0]
-    fit = baseline.fit_and_score(train, valid, seed)
+    fit = models.fit_and_score(train, valid, seed)
     order = baseline.policy_orders(fit["scores"], seed)["conversion_model"]
     y, t, psi = valid["conversion"], valid["treatment"], fit["psi"]["conversion"]
     groups = evaluate.policy_estimates(order, y, t, psi, config.GROUP_EDGES)["groups"]

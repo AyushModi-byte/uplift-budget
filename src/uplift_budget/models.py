@@ -1,13 +1,19 @@
+from typing import Any
+
 import lightgbm as lgb
 import numpy as np
 
+from uplift_budget import evaluate
 from uplift_budget.config import (
     EARLY_STOPPING_FRACTION,
     EARLY_STOPPING_ROUNDS,
     MAX_ROUNDS,
     MODEL_PARAMS,
+    OUTCOMES,
     PROPENSITY_CLIP,
 )
+
+Rows = dict[str, np.ndarray]
 
 
 def fit_classifier(features: np.ndarray, labels: np.ndarray, seed: int) -> lgb.Booster:
@@ -60,3 +66,32 @@ def fit_s_learner(
 def s_learner_uplift(model: lgb.Booster, features: np.ndarray) -> np.ndarray:
     treated, control = with_treatment(features, 1), with_treatment(features, 0)
     return np.asarray(predict(model, treated) - predict(model, control), dtype=np.float64)
+
+
+def fit_and_score(train: Rows, valid: Rows, seed: int) -> dict[str, Any]:
+    """Fit every model on train with one seed; return the validation scores they give."""
+    x, t = valid["features"], valid["treatment"]
+    propensity_model = fit_classifier(train["features"], train["treatment"], seed)
+    e = propensity(propensity_model, x)
+    fit: dict[str, Any] = {
+        "e": e,
+        "psi": {},
+        "mu": {},
+        "best_iterations": {"propensity": propensity_model.best_iteration},
+    }
+    for outcome in OUTCOMES:
+        treated_model, control_model = fit_arm_models(
+            train["features"], train["treatment"], train[outcome], seed
+        )
+        mu1, mu0 = predict(treated_model, x), predict(control_model, x)
+        fit["mu"][outcome] = (mu1, mu0)
+        fit["psi"][outcome] = evaluate.aipw_scores(valid[outcome], t, e, mu1, mu0)
+        fit["best_iterations"][f"{outcome}_treated"] = treated_model.best_iteration
+        fit["best_iterations"][f"{outcome}_control"] = control_model.best_iteration
+    # The conversion baseline is the treated-arm conversion model itself.
+    fit["scores"] = {
+        # A stream separate from the one policy_orders uses to break ties.
+        "random": np.random.default_rng([seed, 1]).random(len(t)),
+        "conversion_model": fit["mu"]["conversion"][0],
+    }
+    return fit

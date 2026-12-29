@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from uplift_budget import config, data, decide, final, record
-from uplift_budget.baseline import Rows
+from uplift_budget.models import Rows
 
 
 def rows(n: int, seed: int) -> Rows:

@@ -14,8 +14,8 @@ import argparse
 import json
 from typing import Any
 
-from uplift_budget import baseline, config, data, decide, evaluate, record
-from uplift_budget.baseline import Rows
+from uplift_budget import baseline, config, data, decide, evaluate, models, record
+from uplift_budget.models import Rows
 
 SECTION = "final"
 
@@ -23,7 +23,7 @@ SECTION = "final"
 def evaluate_split(train: Rows, rows: Rows, stops: list[dict[str, float]]) -> dict[str, Any]:
     """Every planned estimate on one split, with the frozen stopping points."""
     seed = config.MODEL_SEEDS[0]
-    fit = baseline.fit_and_score(train, rows, seed)
+    fit = models.fit_and_score(train, rows, seed)
     orders = baseline.policy_orders(fit["scores"], seed)
     y, t, psi = rows["conversion"], rows["treatment"], fit["psi"]["conversion"]
     n = len(y)

@@ -4,7 +4,7 @@ from typing import Any
 import numpy as np
 
 from uplift_budget import compare, config, evaluate
-from uplift_budget.baseline import Rows
+from uplift_budget.models import Rows
 
 
 def test_overlap_splits_the_gap_between_two_budgets_into_the_rows_that_differ() -> None:

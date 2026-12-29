@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from uplift_budget import baseline, config, data, evaluate, models, record
-from uplift_budget.baseline import Rows
+from uplift_budget.models import Rows
 
 UPLIFT_MODELS = ("s_learner", "t_learner")
 PAIRS = [("conversion_model", "random")] + [(m, "conversion_model") for m in UPLIFT_MODELS]
@@ -19,7 +19,7 @@ PAIRS = [("conversion_model", "random")] + [(m, "conversion_model") for m in UPL
 
 def fit_and_score(train: Rows, valid: Rows, seed: int) -> dict[str, Any]:
     """The baseline fit, plus the S-learner and T-learner scores for conversion."""
-    fit = baseline.fit_and_score(train, valid, seed)
+    fit = models.fit_and_score(train, valid, seed)
     s_model = models.fit_s_learner(train["features"], train["treatment"], train["conversion"], seed)
     fit["best_iterations"]["s_learner"] = s_model.best_iteration
     fit["scores"]["s_learner"] = models.s_learner_uplift(s_model, valid["features"])

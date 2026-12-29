@@ -14,38 +14,8 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from uplift_budget import config, data, evaluate, models, record
+from uplift_budget.models import Rows
 from uplift_budget.rates import Z_DETECT
-
-Rows = dict[str, np.ndarray]
-
-
-def fit_and_score(train: Rows, valid: Rows, seed: int) -> dict[str, Any]:
-    """Fit every model on train with one seed; return the validation scores they give."""
-    x, t = valid["features"], valid["treatment"]
-    propensity_model = models.fit_classifier(train["features"], train["treatment"], seed)
-    e = models.propensity(propensity_model, x)
-    fit: dict[str, Any] = {
-        "e": e,
-        "psi": {},
-        "mu": {},
-        "best_iterations": {"propensity": propensity_model.best_iteration},
-    }
-    for outcome in config.OUTCOMES:
-        treated_model, control_model = models.fit_arm_models(
-            train["features"], train["treatment"], train[outcome], seed
-        )
-        mu1, mu0 = models.predict(treated_model, x), models.predict(control_model, x)
-        fit["mu"][outcome] = (mu1, mu0)
-        fit["psi"][outcome] = evaluate.aipw_scores(valid[outcome], t, e, mu1, mu0)
-        fit["best_iterations"][f"{outcome}_treated"] = treated_model.best_iteration
-        fit["best_iterations"][f"{outcome}_control"] = control_model.best_iteration
-    # The conversion baseline is the treated-arm conversion model itself.
-    fit["scores"] = {
-        # A stream separate from the one policy_orders uses to break ties.
-        "random": np.random.default_rng([seed, 1]).random(len(t)),
-        "conversion_model": fit["mu"]["conversion"][0],
-    }
-    return fit
 
 
 def policy_orders(scores: dict[str, np.ndarray], seed: int) -> dict[str, np.ndarray]:
@@ -234,7 +204,7 @@ def sensitivity(fits: dict[int, dict[str, Any]], valid: Rows, seen: np.ndarray) 
 
 
 def run_baseline(train: Rows, valid: Rows, seen: np.ndarray) -> dict[str, Any]:
-    fits = {seed: fit_and_score(train, valid, seed) for seed in config.MODEL_SEEDS}
+    fits = {seed: models.fit_and_score(train, valid, seed) for seed in config.MODEL_SEEDS}
     main_seed = config.MODEL_SEEDS[0]
     fit, t = fits[main_seed], valid["treatment"]
     orders = policy_orders(fit["scores"], main_seed)
