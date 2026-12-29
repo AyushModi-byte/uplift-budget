@@ -1,4 +1,3 @@
-from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -98,21 +97,6 @@ def standardized_mean_differences(con: duckdb.DuckDBPyConnection, path: Path) ->
     row = con.execute(f"SELECT {exprs} FROM {source(path)}").fetchone()
     assert row is not None
     return {f: float(value) for f, value in zip(FEATURES, row, strict=True)}
-
-
-def load_features(
-    con: duckdb.DuckDBPyConnection, path: Path, splits: Sequence[str]
-) -> tuple[np.ndarray, np.ndarray]:
-    """Features and treatment for the given splits, in row order."""
-    data = con.execute(
-        f"""
-        SELECT {", ".join(FEATURES)}, treatment FROM {source(path)}
-        WHERE list_contains(?, split) ORDER BY row_id
-        """,
-        [list(splits)],
-    ).fetchnumpy()
-    features = np.column_stack([data[f] for f in FEATURES]).astype(np.float32)
-    return features, data["treatment"].astype(np.int8)
 
 
 def auc_standard_error(auc: float, n_positive: int, n_negative: int) -> float:

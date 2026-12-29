@@ -27,9 +27,11 @@ def run_checks(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     sha256 = data.file_sha256(config.RAW_CSV)
 
     # Trained on the sample's training rows, scored on the full validation split.
-    train_x, train_t = checks.load_features(con, sample, ["train"])
-    valid_x, valid_t = checks.load_features(con, full, ["validation"])
-    classifier = checks.treatment_classifier_auc(train_x, train_t, valid_x, valid_t)
+    train = data.load_rows(con, sample, "train")
+    valid = data.load_rows(con, full, "validation")
+    classifier = checks.treatment_classifier_auc(
+        train["features"], train["treatment"], valid["features"], valid["treatment"]
+    )
     smd = checks.standardized_mean_differences(con, full)
     max_abs_smd = max(abs(v) for v in smd.values())
 
