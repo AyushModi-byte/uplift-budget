@@ -72737,7 +72737,7 @@
   },
   "added_after_test_run": {
     "date": "2026-12-29",
-    "commit": "edd24be7c766adf2227b9f5333f7d3858d122295",
+    "commit": "7c9b05b696f9b4d218633367f5654328c0d03df1",
     "dirty": false,
     "hardware": {
       "platform": "Windows-11-10.0.26300-SP0",
@@ -72748,7 +72748,7 @@
       "lightgbm": "4.7.0"
     },
     "label": "added after the test run, not in the committed test plan",
-    "source": "final.validation.groups and final.test.groups; no data read",
+    "source": "final.validation and final.test, groups and gain_share; no data read",
     "budget": 1.0,
     "cost_ratio": 0.001,
     "intervals": "approximate: group standard errors combined as if independent",
@@ -72835,6 +72835,62 @@
           ]
         }
       }
-    ]
+    ],
+    "budget_reaching_gain_target": {
+      "validation": {
+        "target": 0.8,
+        "reached_between": [
+          0.05,
+          0.1
+        ],
+        "gain_share_at_upper": {
+          "aipw": {
+            "estimate": 0.8911596341873068,
+            "se": 0.025354618593344872,
+            "ci95": [
+              0.8414654949026013,
+              0.9408537734720124
+            ],
+            "lower95_one_sided": 0.8494549978340723
+          },
+          "plain": {
+            "estimate": 0.8801910578214479,
+            "se": 0.028403311780303725,
+            "ci95": [
+              0.8245215896903904,
+              0.9358605259525055
+            ],
+            "lower95_one_sided": 0.8334717674221819
+          }
+        }
+      },
+      "test": {
+        "target": 0.8,
+        "reached_between": [
+          0.01,
+          0.05
+        ],
+        "gain_share_at_upper": {
+          "aipw": {
+            "estimate": 0.8129388199242417,
+            "se": 0.02947659904685322,
+            "ci95": [
+              0.7551657474056817,
+              0.8707118924428017
+            ],
+            "lower95_one_sided": 0.7644541290718309
+          },
+          "plain": {
+            "estimate": 0.7919904749600867,
+            "se": 0.03373743304398283,
+            "ci95": [
+              0.7258663212630488,
+              0.8581146286571245
+            ],
+            "lower95_one_sided": 0.7364973358536591
+          }
+        }
+      }
+    }
   }
 }
