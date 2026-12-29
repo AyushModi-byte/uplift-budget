@@ -26,7 +26,8 @@ DUCKDB_MEMORY_LIMIT = "4GB"
 
 # Edges of the stopping groups, as shares of the ranked population.
 GROUP_EDGES = (0.0, 0.01, 0.05, 0.10, 0.20, 0.50, 1.0)
-COST_RATIO_RANGE = (0.0001, 0.01)
+# Cost of a contact over the value of a conversion: 0.1 to 10 per 1,000, ten points per decade.
+COST_RATIOS = tuple(10 ** (k / 10 - 4) for k in range(21))
 
 MAX_TREATMENT_AUC = 0.51
 MAX_ABS_SMD = 0.01
@@ -56,3 +57,10 @@ TIE_ORDERS = 20
 QINI_POINTS = 100
 # Budget of the main comparison, fixed before any uplift model was run.
 DECISION_BUDGET = 0.10
+# Shares of the ranked population that may be contacted; each is a stopping-group edge.
+BUDGETS = GROUP_EDGES[1:]
+# Synthetic check of the stopping rules against a known true uplift.
+SYNTHETIC_ROWS = 400_000
+SYNTHETIC_SEEDS = tuple(range(10))
+# Effect of one feature on the log-odds of treatment; 0 is a balanced test.
+SYNTHETIC_CONFOUNDING = (0.0, 0.2)

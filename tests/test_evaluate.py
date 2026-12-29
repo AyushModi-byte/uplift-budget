@@ -273,3 +273,37 @@ def test_qini_standard_error_matches_a_row_level_bootstrap() -> None:
         )
 
     assert analytic == pytest.approx(np.std(draws, ddof=1), rel=0.15)
+
+
+def two_groups_without_effect(n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """No uplift anywhere, but the high-rate first half has a higher treated share."""
+    rng = np.random.default_rng(11)
+    first = np.arange(n) < n // 2
+    t = (rng.random(n) < np.where(first, 0.95, 0.75)).astype(np.int64)
+    y = (rng.random(n) < np.where(first, 0.3, 0.05)).astype(np.int64)
+    return np.arange(n), y, t
+
+
+def test_pooling_groups_with_different_treated_shares_biases_only_the_pooled_estimate() -> None:
+    n = 200_000
+    order, y, t = two_groups_without_effect(n)
+    within = evaluate.within_group_plain_scores(order, y, t, (0.0, 0.5, 1.0))
+
+    result = evaluate.plain_decomposition(order, y, t, np.zeros(n), within)
+
+    pooled, part_in, part_between = (
+        result[k]["estimate"] for k in ("pooled", "within_group", "between_group")
+    )
+    assert isclose(pooled, part_in + part_between, abs_tol=1e-12)
+    assert pooled > 5 * result["pooled"]["se"]
+    assert abs(part_in) < 3 * result["within_group"]["se"]
+
+
+def test_within_group_plain_scores_weight_each_group_by_its_share_of_the_rows() -> None:
+    order, y, t = two_groups_without_effect(10_000)
+    within = evaluate.within_group_plain_scores(order, y, t, (0.0, 0.5, 1.0))
+    halves = [order[:5000], order[5000:]]
+    expected = np.mean([y[h][t[h] == 1].mean() - y[h][t[h] == 0].mean() for h in halves])
+    assert isclose(within.mean(), expected, abs_tol=1e-12)
+    single = evaluate.plain_decomposition(halves[0], y, t, np.zeros(10_000), within)
+    assert abs(single["between_group"]["estimate"]) < 1e-12

@@ -102,6 +102,51 @@ def contribution(rows: np.ndarray, n: int, scores: np.ndarray) -> np.ndarray:
     return z + len(rows) / n * float(scores.mean())
 
 
+def gain_rows(rows: np.ndarray, scores: np.ndarray) -> np.ndarray:
+    """Row terms whose mean is the gain from contacting rows, per member of the whole population.
+
+    scores holds one score per row of the population. Contacting nobody gains exactly zero.
+    """
+    if len(rows) == 0:
+        return np.zeros(len(scores))
+    return contribution(rows, len(scores), scores[rows])
+
+
+def within_group_plain_scores(
+    order: np.ndarray, y: np.ndarray, t: np.ndarray, edges: Sequence[float]
+) -> np.ndarray:
+    """Each row's plain score, computed within its stopping group of the ranking.
+
+    The mean over any union of groups is each group's difference in means weighted by its
+    share of the rows, so groups with different treated shares are never pooled.
+    """
+    n = len(order)
+    scores = np.empty(n)
+    for start, stop in itertools.pairwise(edges):
+        rows = order[row_range(n, start, stop)]
+        scores[rows] = plain_scores(y[rows], t[rows])
+    return scores
+
+
+def plain_decomposition(
+    rows: np.ndarray, y: np.ndarray, t: np.ndarray, psi: np.ndarray, within: np.ndarray
+) -> dict[str, Any]:
+    """Pooled plain estimate of rows split into a within-group part and a between-group part.
+
+    The between-group part is what pooling adds when the arms' shares differ across groups.
+    Each part is a mean of row terms over the same rows, so the split is exact.
+    """
+    pooled = plain_scores(y[rows], t[rows])
+    return {
+        "rows": len(rows),
+        "pooled": summarize(pooled),
+        "within_group": summarize(within[rows]),
+        "between_group": summarize(pooled - within[rows]),
+        "aipw": summarize(psi[rows]),
+        "within_group_minus_aipw": summarize(within[rows] - psi[rows]),
+    }
+
+
 def ratio(numerator: np.ndarray, denominator: np.ndarray) -> dict[str, Any]:
     """Ratio of two means over the same rows, with a delta-method standard error."""
     r = float(numerator.mean() / denominator.mean())

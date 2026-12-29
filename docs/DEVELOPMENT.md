@@ -10,18 +10,19 @@
 - `.gitignore`: keeps the environment, caches, data and generated outputs out of git.
 - `.github/workflows/ci.yml`: runs ruff, mypy and pytest on every push and pull request.
 - `results.json`: every reported number, with date, commit, dataset hash and hardware.
-- `src/uplift_budget/config.py`: paths, data URL and hash, seed, split fractions, stopping groups and balance thresholds.
+- `src/uplift_budget/config.py`: paths, data URL and hash, seed, split fractions, stopping groups, budgets, the cost grid, balance thresholds and the synthetic check settings.
 - `src/uplift_budget/data.py`: download with hash check, CSV to Parquet, seeded stratified split and sample.
 - `src/uplift_budget/checks.py`: structural checks, standardised mean differences and the treatment classifier AUC.
 - `src/uplift_budget/rates.py`: per-arm outcome rates, uplift intervals and the precision table.
 - `src/uplift_budget/prepare.py`: runs the data milestone end to end and writes its section of `results.json`.
 - `src/uplift_budget/record.py`: date, commit and hardware for each run, and writing a section of `results.json`.
 - `src/uplift_budget/models.py`: LightGBM fitting with early stopping, per-arm outcome models, the S-learner and the clipped propensity.
-- `src/uplift_budget/evaluate.py`: AIPW and plain row scores, rankings with seeded tie-breaking, budget and group estimates, paired differences, the Qini coefficient.
+- `src/uplift_budget/evaluate.py`: AIPW, plain and within-group plain row scores, the split of the pooled plain estimate, rankings with seeded tie-breaking, budget and group estimates, gain terms, paired differences, the Qini coefficient.
 - `src/uplift_budget/baseline.py`: fits the models on train, evaluates random targeting and the conversion model on validation, and writes its section of `results.json`.
 - `src/uplift_budget/compare.py`: adds the S-learner and T-learner to the baseline fit, applies the decision rule, and writes the `uplift_models` section of `results.json`.
+- `src/uplift_budget/decide.py`: the three stopping rules with adjusted and plain estimates, their stopping points, net values and gain shares over budgets and costs on validation, the split of the pooled plain estimate, the synthetic check against known uplift, and the `decision` section of `results.json`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
-- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`: tests on synthetic data; CI never downloads the dataset.
+- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`: tests on synthetic data; CI never downloads the dataset.
 
 ## Work log
 
@@ -76,3 +77,35 @@
 - **Decision:** Keep the conversion model. No tuning, because no uplift model won.
 - **Likely cause of the T-learner's deficit, not tested:** control conversions are scarce (2,437 in train), so the control model, and the difference of two models, may be too noisy to rank by.
 - **Metric before and after:** top-10% conversion uplift 8.76 (conversion model) before; 8.76 after, unchanged.
+
+### 2026-12-29: Budget decision
+
+- **What changed:** `decide.py` turns the conversion model's ranking (frozen: seed 2026, refitted on train, identical to the baseline fit) into a contact list. Rows are contacted stopping group by stopping group (0-1, 1-5, 5-10, 10-20, 20-50, 50-100%) and a rule stops at the first group that fails it, or at the budget. Rules: spend the full budget; stop when the group's point estimate is at or below the cost ratio r; stop when its one-sided 95% lower bound is at or below r. The point and lower-bound rules run with the AIPW (adjusted) and the plain group estimates, over budgets of 1, 5, 10, 20, 50 and 100% and 21 cost ratios log-spaced from 0.1 to 10 per 1,000 (ten per decade). Net value is incremental conversions minus contact cost, per member of the population, in units of conversion value, judged with both estimators. The plain judge, and the plain share of gain, are built from within-group plain estimates weighted by population share; the pooled plain estimate is kept only to show its bias. The cutoffs are chosen on validation, so every validation net value is optimistic. A synthetic check, labelled simulated, measures each rule's shortfall from the best stopping point under the known true uplift. 13 new tests.
+- **Why:** A ranking does not say where to stop. The lower-bound rule was meant to contact only where the gain is reliably above cost, and the adjusted estimate was meant to correct for the imbalance between arms.
+- **Result (validation, conversion, per 1,000):**
+  - The group estimates match the baseline exactly. AIPW / plain: 38.3 / 30.5, 9.33 / 8.90, 2.39 / 2.38, 0.656 / 0.653, 0.104 / 0.103, 0.020 / 0.020. One-sided lower bounds: 29.5 / 20.7, 7.73 / 7.25, 1.70 / 1.69, 0.339 / 0.334, 0.017 / 0.016, -0.010 / -0.010.
+  - Adjusted and plain never disagree on where a rule stops, at any budget or cost on the grid. They differ much only in the top 1%, where no grid cost falls between the two estimates.
+  - Point rule, budget 100%: 50% at r = 0.1, 20% up to 0.63, 10% up to 2.0, 5% up to 7.9, 1% at 10. Lower-bound rule: 20% up to 0.32, 10% up to 1.6, 5% up to 6.3, 1% from 7.9. The two disagree at r = 0.1, 0.40 to 0.63, 2.0 and 7.9, and agree at 0.32, 1.0 and 3.2.
+  - **Pooled plain bias.** Over all rows the pooled plain estimate is 1.151 (1.000 to 1.302) against 0.983 (0.836 to 1.129) adjusted. It splits exactly into a within-group part, 0.887 (0.731 to 1.043), and a between-group part, 0.264 (0.219 to 0.309). The treated share is 86.7% and 86.8% in the top two groups, which convert most, against 84.8% in the bottom half, so pooling the groups lifts the treated mean. The between-group part exceeds the whole pooled-minus-adjusted gap (0.168), so mixing score groups explains the upward bias. The within-group estimate sits 0.096 below the adjusted one (-0.140 to -0.052); 0.078 of that is the top 1%, whose imbalance runs the other way (see Evaluation and baselines). At the top 10% and 20% the between-group parts are 0.52 (0.11 to 0.94) and 0.70 (0.49 to 0.92). Six groups are coarse, so some mixing remains inside each group.
+  - Share of total gain at the top 20%: 0.958 (0.922 to 0.993) adjusted, 0.954 (0.914 to 0.993) within-group plain, 0.857 (0.820 to 0.894) pooled plain. At the top 10%: 0.891, 0.880 and 0.724.
+  - Net value, budget 100%, optimistic. Adjusted point rule minus contacting everyone: 0.040 (0.022 to 0.058) at r = 0.1, 0.79 (0.74 to 0.85) at 1.0, 2.78 (2.71 to 2.84) at 3.2; contacting everyone is negative from r = 1.0 (-0.017). Lower-bound rule minus point rule, adjusted judge: -0.001 (-0.032 to 0.030) at 0.1, -0.015 (-0.053 to 0.022) at 0.50, -0.020 (-0.061 to 0.021) at 2.0, -0.055 (-0.132 to 0.021) at 7.9. With the within-group plain judge every difference is within 0.02 of the adjusted one; the earlier pooled plain judge had shown the lower-bound rule clearly worse, by 0.08 to 0.10 at r = 0.1, 0.50 and 2.0, which was pooling bias.
+- **Result (synthetic, simulated, 400,000 rows per split, 10 seeds, mean shortfall from the best stopping point over all budgets and costs, per 1,000):**
+  - Balanced arms: full budget 0.266, point adjusted 0.033, point plain 0.034, lower-bound adjusted 0.169, lower-bound plain 0.165. Adjusted and plain stop at the same group in at least 1,249 of 1,260 cells.
+  - Confounded arms (the plain group estimates sit 0.6 to 2.3 per 1,000 above the truth, averaged over seeds): point adjusted 0.034, point plain 0.038 (adjusted closer in 6 of 10 seeds); lower-bound adjusted 0.166, lower-bound plain 0.032 (plain closer in all 10 seeds).
+  - The adjusted estimate brings the point rule slightly closer to the best net value and the lower-bound rule further from it. The lower-bound rule stops too early by design, and the plain estimate's upward bias happens to cancel that caution. The simulated confounding is far stronger than on validation.
+- **Decision, made on validation:** the main policy is the adjusted point-estimate rule. It has the smallest shortfall in the synthetic check, and on validation the lower-bound rule never nets more. The lower-bound rule is kept as a cautious variant, and its cost is reported as the price of caution.
+- **Metric before and after:** none before; validation net values above are the first, and optimistic.
+
+## Test plan
+
+Fixed on 2026-12-29, before the test split is read. The test split is read once, by one run, and nothing is tuned or re-chosen afterwards.
+
+- **Models and ranking:** the propensity and per-arm outcome models refitted on train with seed 2026 (the fit is deterministic). The conversion model ranks the test rows; random targeting uses the same seeded stream as the baseline. AIPW scores on test come from the same train-fitted models.
+- **Cutoffs:** the stopping points chosen on validation (`decision.validation.stops` in `results.json`), applied as population shares of the test ranking. Nothing is re-chosen on test, so the test intervals are honest for these cutoffs.
+- **Estimators:** every result is reported with the adjusted (AIPW) estimate and the within-group plain estimate, weighted by population share over each policy's own stopping groups, with 95% intervals. The pooled plain estimate is reported only to show its bias.
+- **Main result:** net value of the adjusted point-estimate rule minus contacting everyone, at budget 100% and r = 1 per 1,000, adjusted judge. Success means the 95% interval is above zero.
+- **Secondary results:**
+  1. Uplift of the conversion model's top 10% and top 20%, and the paired difference against random targeting at the same budget.
+  2. Share of total gain captured by the top 20%.
+  3. Price of caution: net value of the adjusted lower-bound rule minus the adjusted point rule, at budget 100%, at r = 0.50, 2.0 and 7.9 per 1,000 (grid points 10^-3.3, 10^-2.7 and 10^-2.1), where the two rules stop at different groups on validation. At every other grid cost they stop at the same group, so the difference is zero by construction. The three costs are reported separately, without a multiplicity correction.
+- **Full grid:** net value of every rule at every budget and cost, and both differences at every budget and cost.
