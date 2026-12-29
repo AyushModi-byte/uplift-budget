@@ -185,24 +185,31 @@ def policy_estimates(
     return {"budgets": budgets, "groups": groups}
 
 
-def paired_difference(
-    rows_a: np.ndarray, rows_b: np.ndarray, y: np.ndarray, t: np.ndarray, psi: np.ndarray
+def paired_mean_difference(
+    rows_a: np.ndarray, score_a: np.ndarray, rows_b: np.ndarray, score_b: np.ndarray, n: int
 ) -> dict[str, Any]:
-    """Uplift of rows_a minus uplift of rows_b, two sets from one evaluation set.
+    """Mean of score_a over rows_a minus mean of score_b over rows_b, out of n rows.
 
     Rows chosen by both largely cancel, so the standard error accounts for the overlap.
     """
+    a = contribution(rows_a, n, score_a) * (n / len(rows_a))
+    b = contribution(rows_b, n, score_b) * (n / len(rows_b))
+    return summarize(np.asarray(a - b, dtype=np.float64))
+
+
+def paired_difference(
+    rows_a: np.ndarray, rows_b: np.ndarray, y: np.ndarray, t: np.ndarray, psi: np.ndarray
+) -> dict[str, Any]:
+    """Uplift of rows_a minus uplift of rows_b, two sets from one evaluation set."""
     n = len(y)
-
-    def differences(score_a: np.ndarray, score_b: np.ndarray) -> np.ndarray:
-        a = contribution(rows_a, n, score_a) * (n / len(rows_a))
-        b = contribution(rows_b, n, score_b) * (n / len(rows_b))
-        return np.asarray(a - b, dtype=np.float64)
-
     return {
-        "aipw": summarize(differences(psi[rows_a], psi[rows_b])),
-        "plain": summarize(
-            differences(plain_scores(y[rows_a], t[rows_a]), plain_scores(y[rows_b], t[rows_b]))
+        "aipw": paired_mean_difference(rows_a, psi[rows_a], rows_b, psi[rows_b], n),
+        "plain": paired_mean_difference(
+            rows_a,
+            plain_scores(y[rows_a], t[rows_a]),
+            rows_b,
+            plain_scores(y[rows_b], t[rows_b]),
+            n,
         ),
     }
 

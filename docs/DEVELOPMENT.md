@@ -21,8 +21,9 @@
 - `src/uplift_budget/baseline.py`: fits the models on train, evaluates random targeting and the conversion model on validation, and writes its section of `results.json`.
 - `src/uplift_budget/compare.py`: adds the S-learner and T-learner to the baseline fit, applies the decision rule, and writes the `uplift_models` section of `results.json`.
 - `src/uplift_budget/decide.py`: the three stopping rules with adjusted and plain estimates, their stopping points, net values and gain shares over budgets and costs on validation, the split of the pooled plain estimate, the synthetic check against known uplift, and the `decision` section of `results.json`.
+- `src/uplift_budget/final.py`: the test plan as one command: refits the frozen models, re-evaluates validation with the saved stopping points and stops unless it reproduces the saved numbers, then reads the test split once and writes the `final` section of `results.json`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
-- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`: tests on synthetic data; CI never downloads the dataset.
+- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`: tests on synthetic data; CI never downloads the dataset.
 
 ## Work log
 

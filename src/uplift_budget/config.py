@@ -59,6 +59,14 @@ QINI_POINTS = 100
 DECISION_BUDGET = 0.10
 # Shares of the ranked population that may be contacted; each is a stopping-group edge.
 BUDGETS = GROUP_EDGES[1:]
+# Test plan, fixed before the test split is read (docs/DEVELOPMENT.md, Test plan).
+MAIN_COST_RATIO = COST_RATIOS[10]
+# Costs where the lower-bound and point rules stop at different groups on validation.
+CAUTION_COST_RATIOS = (COST_RATIOS[7], COST_RATIOS[13], COST_RATIOS[19])
+TOP_BUDGETS = (0.10, 0.20)
+GAIN_SHARE_BUDGET = 0.20
+# The refit is deterministic, so a rehearsal may differ from saved numbers only by float noise.
+REHEARSAL_TOLERANCE = 1e-12
 # Synthetic check of the stopping rules against a known true uplift.
 SYNTHETIC_ROWS = 400_000
 SYNTHETIC_SEEDS = tuple(range(10))
