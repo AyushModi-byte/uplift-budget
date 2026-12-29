@@ -56,7 +56,7 @@ st.table(
             "Extra conversions (95% interval)": interval(o["extra_conversions"], 0),
             "Net value (95% interval)": interval(o["net_value"], 0),
         }
-        for rule, label in simulator.RULES.items()
+        for rule, label in simulator.RULE_LABELS.items()
         for o in [simulator.rule_outcome(test, budget, cost, rule)]
     ]
 )

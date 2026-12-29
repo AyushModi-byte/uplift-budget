@@ -20,7 +20,7 @@ def saved_test() -> dict[str, Any]:
                 "cost_ratio": c,
                 **{
                     rule: {"stop": b, "aipw": estimate(b * (0.005 - c), 0.0001)}
-                    for rule in simulator.RULES
+                    for rule in simulator.RULE_LABELS
                 },
             }
             for b in config.BUDGETS

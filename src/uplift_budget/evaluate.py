@@ -93,7 +93,7 @@ def group_estimate(
     }
 
 
-def contribution(rows: np.ndarray, n: int, scores: np.ndarray) -> np.ndarray:
+def budget_contribution(rows: np.ndarray, n: int, scores: np.ndarray) -> np.ndarray:
     """Each of n rows' share of the total of scores over rows, divided by n.
 
     Scores are centred within rows, so the budget len(rows) / n is treated as fixed. The mean
@@ -111,7 +111,7 @@ def gain_rows(rows: np.ndarray, scores: np.ndarray) -> np.ndarray:
     """
     if len(rows) == 0:
         return np.zeros(len(scores))
-    return contribution(rows, len(scores), scores[rows])
+    return budget_contribution(rows, len(scores), scores[rows])
 
 
 def within_group_plain_scores(
@@ -149,7 +149,7 @@ def plain_decomposition(
     }
 
 
-def ratio(numerator: np.ndarray, denominator: np.ndarray) -> dict[str, Any]:
+def ratio_of_means(numerator: np.ndarray, denominator: np.ndarray) -> dict[str, Any]:
     """Ratio of two means over the same rows, with a delta-method standard error."""
     r = float(numerator.mean() / denominator.mean())
     return summarize(r + (numerator - r * denominator) / denominator.mean())
@@ -160,8 +160,8 @@ def gain_share(rows: np.ndarray, y: np.ndarray, t: np.ndarray, psi: np.ndarray) 
     n = len(y)
     plain = plain_scores(y[rows], t[rows])
     return {
-        "aipw": ratio(contribution(rows, n, psi[rows]), psi),
-        "plain": ratio(contribution(rows, n, plain), plain_scores(y, t)),
+        "aipw": ratio_of_means(budget_contribution(rows, n, psi[rows]), psi),
+        "plain": ratio_of_means(budget_contribution(rows, n, plain), plain_scores(y, t)),
     }
 
 
@@ -194,8 +194,8 @@ def paired_mean_difference(
 
     Rows chosen by both largely cancel, so the standard error accounts for the overlap.
     """
-    a = contribution(rows_a, n, score_a) * (n / len(rows_a))
-    b = contribution(rows_b, n, score_b) * (n / len(rows_b))
+    a = budget_contribution(rows_a, n, score_a) * (n / len(rows_a))
+    b = budget_contribution(rows_b, n, score_b) * (n / len(rows_b))
     return summarize(np.asarray(a - b, dtype=np.float64))
 
 
@@ -232,6 +232,6 @@ def qini_rows(
     for k in range(1, points + 1):
         rows = order[: round(k / points * n)]
         share = len(rows) / n
-        aipw += contribution(rows, n, psi[rows]) - share * psi
-        plain += contribution(rows, n, plain_scores(y[rows], t[rows])) - share * plain_all
+        aipw += budget_contribution(rows, n, psi[rows]) - share * psi
+        plain += budget_contribution(rows, n, plain_scores(y[rows], t[rows])) - share * plain_all
     return {"aipw": aipw / points, "plain": plain / points}

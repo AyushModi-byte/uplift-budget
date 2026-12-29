@@ -119,7 +119,7 @@ def gain_shares(
             {
                 "budget": budget,
                 **{
-                    k: evaluate.ratio(evaluate.gain_rows(rows, scores), scores)
+                    k: evaluate.ratio_of_means(evaluate.gain_rows(rows, scores), scores)
                     for k, scores in judges.items()
                 },
                 "plain_pooled": evaluate.gain_share(rows, y, t, judges["aipw"])["plain"],
