@@ -146,6 +146,7 @@
   - Score ties are broken in a seeded random order; see the tie checks under Evaluation and baselines.
   - DuckDB converts the compressed CSV to Parquet with a 4 GB memory limit, so the uncompressed CSV is never written to disk.
 - **Limitations moved from the README:** float32 storage merges some distinct values of f2 and f10 (see Data preparation and checks); the effect is expected to be small but has not been measured. The data file is likely the corrected v2.1 release, but that is unconfirmed: the Criteo page redirects to Hugging Face, and its erratum could not be read. Hashed features and merged advertisers now share one README line with the population limit.
+- **Comparison results refreshed:** `posthoc` was rerun on the clean tree at commit edd24be, so `added_after_test_run` now records `dirty: false` instead of commit be1e4da with `dirty: true`. Every value, and every other section of `results.json`, is unchanged.
 - **Metric before and after:** none; no estimate changed.
 
 ## Test plan
