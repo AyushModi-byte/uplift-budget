@@ -25,6 +25,7 @@
 - `src/uplift_budget/posthoc.py`: the two stop comparisons added after the test run, from the saved group estimates, written to the `added_after_test_run` section of `results.json`.
 - `src/uplift_budget/simulator.py`: reads the saved test results and turns a budget and cost into stop, contacts, extra conversions and net value with intervals; draws the README chart.
 - `src/uplift_budget/app.py`: the Streamlit budget simulator page.
+- `docs/demo.gif`: README demo of the budget simulator, recorded from the real page reading saved test results.
 - `docs/net_value.png`: README chart, net value by stopping point on test, drawn by `simulator.py`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
 - `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`, `tests/test_decide.py`, `tests/test_final.py`, `tests/test_simulator.py`, `tests/test_posthoc.py`: tests on synthetic data; CI never downloads the dataset.
@@ -124,6 +125,14 @@
 - **Failed attempt:** the page first drew the chart with `st.pyplot`; the image never loaded, because Streamlit 1.59.1's media endpoint fails under Starlette 1.11.2 ("Expected ASGI message 'http.response.start'"). Pinning Starlette below 1.11 did not fix it. The page now draws the chart with `st.vega_lite_chart`, which needs no media endpoint; matplotlib draws only the README image.
 - **Comparisons added after the test run:** the 10% against 5% and 10% against 20% stops at r = 1, computed by hand in the final test run entry, were not in `results.json`. `posthoc.py` now computes them from `final.validation.groups` and `final.test.groups` and writes them to a separate `added_after_test_run` section, with the intervals marked approximate; the `final` section is unchanged. The values match the hand-computed ones to three decimals. The section records commit be1e4da with `dirty: true`, because it was written before this change was committed. 2 new tests.
 - **Metric before and after:** none; no estimate changed. The page's numbers at budget 100% and cost 1 match the main result in `final.test`.
+
+### 2026-12-29: Demo and README rewrite
+
+- **What changed:** The README now opens with the bottom line, a demo GIF of the simulator, three key findings and the results table, followed by problem and method, how to run, design decisions, limitations and credits, each section leading with its conclusion. It is cut from 121 to 113 lines; no number changed. `docs/demo.gif` (14.4 s, 900 x 680, 229 KB, looping, light theme) shows the cost rising from 1 to 3.2 and 10 per 1,000 contacts at a 100% budget, moving the stop from 10% to 5% and 1%, then falling to 0.5 and 0.1, moving it to 20% and 50%. It was recorded with Playwright and assembled with ffmpeg from a temporary folder outside the repository; neither is a project dependency.
+- **How the demo was checked:** each frame is a screenshot of the live page, taken only after Streamlit finished rerunning. For every frame, the cost on the slider, the stopping point and the three headline numbers were checked against `final.test` in `results.json` before the frame was kept. Frame timings are set when the GIF is assembled: each result is held for 2 seconds, and each slider step is shown for 0.08 seconds.
+- **Failed attempts:** Playwright's own video recording needs a separate ffmpeg download and blurs small text, so frames are screenshots instead. The first frame-by-frame recording caught Streamlit mid-rerun, showing one cost with the previous cost's numbers; waiting for the rerun before each screenshot fixed it.
+- **Why:** A reader should get the answer and see the simulator before reading the method.
+- **Metric before and after:** none; no estimate changed.
 
 ## Test plan
 
