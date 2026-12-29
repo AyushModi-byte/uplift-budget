@@ -34,3 +34,21 @@ def test_stopping_later_gains_the_net_value_of_the_groups_in_between() -> None:
 def test_stops_must_be_group_edges() -> None:
     with pytest.raises(ValueError):
         posthoc.stop_difference(groups(), 0.10, 0.15, 0.001, "aipw")
+
+
+def gain_share(estimates: list[float]) -> list[dict[str, Any]]:
+    return [
+        {"budget": b, **{k: {"estimate": v} for k in ESTIMATORS}}
+        for b, v in zip(config.BUDGETS, estimates, strict=True)
+    ]
+
+
+def test_budget_reaching_gives_the_saved_budgets_around_the_target() -> None:
+    result = posthoc.budget_reaching(gain_share([0.46, 0.81, 0.9, 0.95, 0.98, 1.0]), 0.8)
+    assert result["reached_between"] == [0.01, 0.05]
+    assert result["gain_share_at_upper"]["aipw"]["estimate"] == 0.81
+
+
+def test_budget_reaching_starts_from_zero_when_the_first_budget_suffices() -> None:
+    result = posthoc.budget_reaching(gain_share([0.85, 0.9, 0.92, 0.95, 0.98, 1.0]), 0.8)
+    assert result["reached_between"] == [0.0, 0.01]
