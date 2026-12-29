@@ -7,6 +7,7 @@ section repeats the budget estimates over model seeds, tie orders, and validatio
 features never appear in train.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -100,26 +101,29 @@ def precision(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def outcome_results(
-    orders: dict[str, np.ndarray], y: np.ndarray, t: np.ndarray, psi: np.ndarray
+    orders: dict[str, np.ndarray],
+    y: np.ndarray,
+    t: np.ndarray,
+    psi: np.ndarray,
+    pairs: Sequence[tuple[str, str]],
 ) -> dict[str, Any]:
+    """Estimates for every policy, and paired differences at each budget for each pair."""
     n = len(y)
     policies = {
         name: evaluate.policy_estimates(order, y, t, psi, config.GROUP_EDGES)
         for name, order in orders.items()
     }
-    differences = []
+    differences: dict[str, list[dict[str, Any]]] = {f"{a}_minus_{b}": [] for a, b in pairs}
     for share in config.GROUP_EDGES[1:]:
         rows = {name: order[evaluate.row_range(n, 0.0, share)] for name, order in orders.items()}
-        differences.append(
-            {
-                "share": share,
-                **evaluate.paired_difference(rows["conversion_model"], rows["random"], y, t, psi),
-            }
-        )
+        for a, b in pairs:
+            differences[f"{a}_minus_{b}"].append(
+                {"share": share, **evaluate.paired_difference(rows[a], rows[b], y, t, psi)}
+            )
     return {
         "all_rows": evaluate.group_estimate(np.arange(n), y, t, psi),
         "policies": policies,
-        "conversion_model_minus_random": differences,
+        **differences,
         "precision_conversion_model_groups": precision(policies["conversion_model"]["groups"]),
     }
 
@@ -256,7 +260,9 @@ def run_baseline(train: Rows, valid: Rows, seen: np.ndarray) -> dict[str, Any]:
         },
         "tied_rows": {name: evaluate.tied_rows(s) for name, s in fit["scores"].items()},
         "outcomes": {
-            outcome: outcome_results(orders, valid[outcome], t, fit["psi"][outcome])
+            outcome: outcome_results(
+                orders, valid[outcome], t, fit["psi"][outcome], [("conversion_model", "random")]
+            )
             for outcome in config.OUTCOMES
         },
         "top_percent_diagnostics": {

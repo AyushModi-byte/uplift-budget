@@ -160,3 +160,24 @@ def paired_difference(
             differences(plain_scores(y[rows_a], t[rows_a]), plain_scores(y[rows_b], t[rows_b]))
         ),
     }
+
+
+def qini_rows(
+    order: np.ndarray, y: np.ndarray, t: np.ndarray, psi: np.ndarray, points: int
+) -> dict[str, np.ndarray]:
+    """Row-level terms whose mean is the Qini coefficient of a ranking.
+
+    The coefficient is the average, over `points` evenly spaced budgets, of the gain from the
+    top share minus the gain from the same share chosen at random. Gains are per member of the
+    whole population, so contacting everyone gains the average uplift. Being linear in the
+    rows, the terms of two rankings can be subtracted for a paired comparison.
+    """
+    n = len(order)
+    plain_all = plain_scores(y, t)
+    aipw, plain = np.zeros(n), np.zeros(n)
+    for k in range(1, points + 1):
+        rows = order[: round(k / points * n)]
+        share = len(rows) / n
+        aipw += contribution(rows, n, psi[rows]) - share * psi
+        plain += contribution(rows, n, plain_scores(y[rows], t[rows])) - share * plain_all
+    return {"aipw": aipw / points, "plain": plain / points}

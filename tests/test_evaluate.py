@@ -208,3 +208,68 @@ def test_ties_at_cutoff_counts_the_block_that_straddles_it() -> None:
 def test_plain_scores_reject_rows_from_one_arm() -> None:
     with pytest.raises(ValueError, match="Both arms"):
         evaluate.plain_scores(np.array([1, 0]), np.array([1, 1]))
+
+
+def test_qini_is_the_average_gain_over_random_targeting_at_evenly_spaced_budgets() -> None:
+    n, points = 10_000, 10
+    x, t, y, scores = scored_rows(n, seed=8)
+    psi = scores[:, 0]
+    order = evaluate.ranking(x[:, 1], np.random.default_rng(8))
+
+    qini = evaluate.qini_rows(order, y, t, psi, points)
+
+    shares = np.arange(1, points + 1) / points
+    gains = [s * (psi[order[: round(s * n)]].mean() - psi.mean()) for s in shares]
+    assert isclose(qini["aipw"].mean(), np.mean(gains), rel_tol=1e-9)
+    plain_all = evaluate.plain_scores(y, t).mean()
+    plain_gains = [
+        s
+        * (
+            evaluate.plain_scores(y[order[: round(s * n)]], t[order[: round(s * n)]]).mean()
+            - plain_all
+        )
+        for s in shares
+    ]
+    assert isclose(qini["plain"].mean(), np.mean(plain_gains), rel_tol=1e-9)
+
+
+def test_qini_is_positive_for_the_true_uplift_order_and_near_zero_for_a_random_one() -> None:
+    n = 50_000
+    _, t, y, scores = scored_rows(n, seed=9)
+    psi, uplift = scores[:, 0], scores[:, 1]
+    rng = np.random.default_rng(9)
+
+    best = evaluate.summarize(
+        evaluate.qini_rows(evaluate.ranking(uplift, rng), y, t, psi, 20)["aipw"]
+    )
+    random = evaluate.summarize(evaluate.qini_rows(rng.permutation(n), y, t, psi, 20)["aipw"])
+
+    assert best["ci95"][0] > 0
+    assert abs(random["estimate"]) < 3 * random["se"]
+
+
+def test_qini_standard_error_matches_a_row_level_bootstrap() -> None:
+    n, points = 5_000, 10
+    x, t, y, scores = scored_rows(n, seed=10)
+    psi = scores[:, 0]
+    rng = np.random.default_rng(10)
+    order = evaluate.ranking(x[:, 1], rng)
+    position = np.empty(n, dtype=np.int64)
+    position[order] = np.arange(n)
+
+    analytic = evaluate.summarize(evaluate.qini_rows(order, y, t, psi, points)["aipw"])["se"]
+    draws = []
+    for _ in range(500):
+        rows = rng.integers(0, n, n)
+        rows = rows[np.argsort(position[rows], kind="stable")]
+        resampled = psi[rows]
+        draws.append(
+            np.mean(
+                [
+                    s * (resampled[: round(s * n)].mean() - resampled.mean())
+                    for s in np.arange(1, points + 1) / points
+                ]
+            )
+        )
+
+    assert analytic == pytest.approx(np.std(draws, ddof=1), rel=0.15)

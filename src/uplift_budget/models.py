@@ -41,3 +41,22 @@ def predict(model: lgb.Booster, features: np.ndarray) -> np.ndarray:
 
 def propensity(model: lgb.Booster, features: np.ndarray) -> np.ndarray:
     return np.asarray(np.clip(predict(model, features), *PROPENSITY_CLIP), dtype=np.float64)
+
+
+def with_treatment(features: np.ndarray, treatment: np.ndarray | int) -> np.ndarray:
+    """Features with treatment appended as the last column, as the S-learner sees them."""
+    column = np.asarray(treatment, dtype=features.dtype).reshape(-1, 1)
+    column = np.broadcast_to(column, (len(features), 1))
+    return np.hstack([features, column])
+
+
+def fit_s_learner(
+    features: np.ndarray, treatment: np.ndarray, outcome: np.ndarray, seed: int
+) -> lgb.Booster:
+    """One outcome model for both arms, with treatment as a feature."""
+    return fit_classifier(with_treatment(features, treatment), outcome, seed)
+
+
+def s_learner_uplift(model: lgb.Booster, features: np.ndarray) -> np.ndarray:
+    treated, control = with_treatment(features, 1), with_treatment(features, 0)
+    return np.asarray(predict(model, treated) - predict(model, control), dtype=np.float64)

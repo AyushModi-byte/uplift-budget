@@ -26,7 +26,7 @@ Validation split, 2,795,919 rows. Incremental conversions per 1,000 contacts wit
 | Top 20% | 4.7 (4.0 to 5.4) | 4.9 (4.2 to 5.7) | 1.0 (0.7 to 1.3) | 0.96 (0.92 to 0.99) |
 | Everyone | 0.98 (0.84 to 1.13) | 1.15 (1.00 to 1.30) | 0.98 (0.84 to 1.13) | 1 |
 
-On validation, the adjusted average effect is 14.6% below the plain difference on conversion and 28.5% below on visit (7.24 against 10.13 per 1,000). In the top 1% the adjusted estimate is 7.8 per 1,000 above the plain one (3.6 to 12.0), because the controls there have higher predicted baseline conversion than the treated rows. Uplift models have not been evaluated yet.
+On validation, the adjusted average effect is 14.6% below the plain difference on conversion and 28.5% below on visit (7.24 against 10.13 per 1,000). In the top 1% the adjusted estimate is 7.8 per 1,000 above the plain one (3.6 to 12.0), because the controls there have higher predicted baseline conversion than the treated rows. On conversion, neither the S-learner nor the T-learner beats the conversion model at the top 10%: the paired differences are -0.03 per 1,000 (-0.32 to 0.26) and -1.58 (-2.20 to -0.97), so the conversion model is kept. On visit, the secondary outcome, the same S-learner ranking gains 3.00 more visits per 1,000 contacts than the conversion model at the top 10% (1.15 to 4.84), and the T-learner is not clearly different (-2.00, -4.28 to 0.28). The decision rule is on conversion, so this does not change the choice.
 
 ## Architecture
 
@@ -50,11 +50,14 @@ Commands are added with each milestone. Requirements: Python 3.12 and uv.
 uv sync
 uv run python -m uplift_budget.prepare
 uv run python -m uplift_budget.baseline
+uv run python -m uplift_budget.compare
 ```
 
 `prepare` downloads the data (311 MB) to `data/raw`, checks its SHA-256, writes `data/criteo.parquet` with the split and `data/sample.parquet`, and writes the data checks to `results.json`.
 
 `baseline` fits the propensity and outcome models on the training split, evaluates random targeting and the conversion model on the validation split, and writes the `baseline` section of `results.json`. It never reads the test split.
+
+`compare` refits the same models, adds the S-learner and T-learner, applies the decision rule recorded in `docs/DEVELOPMENT.md` before the run, and writes the `uplift_models` section of `results.json`. It never reads the test split.
 
 ## Design decisions
 

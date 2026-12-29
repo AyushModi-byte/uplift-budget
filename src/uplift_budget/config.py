@@ -52,3 +52,7 @@ PROPENSITY_CLIP = (0.01, 0.99)
 MODEL_SEEDS = (2026, 2027, 2028)
 # Seeded tie orders used to measure how much tie-breaking moves the results.
 TIE_ORDERS = 20
+# Evenly spaced budgets averaged by the Qini coefficient.
+QINI_POINTS = 100
+# Budget of the main comparison, fixed before any uplift model was run.
+DECISION_BUDGET = 0.10

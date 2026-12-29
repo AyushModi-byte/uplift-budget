@@ -16,11 +16,12 @@
 - `src/uplift_budget/rates.py`: per-arm outcome rates, uplift intervals and the precision table.
 - `src/uplift_budget/prepare.py`: runs the data milestone end to end and writes its section of `results.json`.
 - `src/uplift_budget/record.py`: date, commit and hardware for each run, and writing a section of `results.json`.
-- `src/uplift_budget/models.py`: LightGBM fitting with early stopping, per-arm outcome models and the clipped propensity.
-- `src/uplift_budget/evaluate.py`: AIPW and plain row scores, rankings with seeded tie-breaking, budget and group estimates, paired differences.
+- `src/uplift_budget/models.py`: LightGBM fitting with early stopping, per-arm outcome models, the S-learner and the clipped propensity.
+- `src/uplift_budget/evaluate.py`: AIPW and plain row scores, rankings with seeded tie-breaking, budget and group estimates, paired differences, the Qini coefficient.
 - `src/uplift_budget/baseline.py`: fits the models on train, evaluates random targeting and the conversion model on validation, and writes its section of `results.json`.
+- `src/uplift_budget/compare.py`: adds the S-learner and T-learner to the baseline fit, applies the decision rule, and writes the `uplift_models` section of `results.json`.
 - `tests/conftest.py`: synthetic Criteo-shaped rows and writers for CSV and Parquet.
-- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`: tests on synthetic data; CI never downloads the dataset.
+- `tests/test_data.py`, `tests/test_checks.py`, `tests/test_rates.py`, `tests/test_evaluate.py`, `tests/test_models.py`, `tests/test_compare.py`: tests on synthetic data; CI never downloads the dataset.
 
 ## Work log
 
@@ -52,3 +53,25 @@
 - **Ties:** 2,284,638 validation rows share a conversion-model score, almost all in the low tail. No tied block crosses the 1, 5 or 10% cutoffs; at 20%, 325 tied rows straddle the cutoff. Over 20 tie orders no conversion estimate moves.
 - **Seen in train:** 518,768 validation rows (18.6%) have a feature vector found in train. Re-ranking only the other rows moved the top-10% estimate from 8.76 to 10.22, which failed a gate of 0.7 per 1,000. The gate was wrong: the top 10% of a re-ranked subset is a different, smaller slice of the population, and the seen rows have almost no uplift (0.07 per 1,000 against 1.19), so removing them raises every absolute estimate. The direct check keeps the original top-10% cutoff: only 364 seen rows fall inside it, with uplift 5.0 (-4.3 to 14.3) against 8.8 (7.4 to 10.1) for the rest, so repeated rows do not inflate the result.
 - **Metric before and after:** none before; the numbers above are the first baseline.
+
+### 2026-12-29: S-learner and T-learner
+
+- **Decision rule, fixed before any uplift model was run:**
+  - Main comparison: AIPW uplift at the top 10% on validation, for conversion, all rows, seed 2026.
+  - An uplift model replaces the conversion model only if the 95% interval of the paired difference (uplift model minus conversion model) is above zero, and the other two seeds agree in direction. Otherwise the conversion model is kept, because it is simpler.
+  - Every model uses the same training split, early-stopping slice fraction, bagging settings and seeds. No tuning until an uplift model wins. The test split stays unread.
+- **What changed:** An S-learner (one LightGBM conversion model with treatment as a feature, uplift = prediction with treatment 1 minus with treatment 0) and a T-learner (the per-arm conversion models already fitted for the AIPW score, uplift = mu1 - mu0). Both rank on conversion and, like the conversion model, are evaluated on both outcomes, so visit shows what the conversion decision does to the secondary outcome. Added a Qini coefficient: the mean, over 100 evenly spaced budgets, of the gain per member of the population from the top share minus the gain from the same share at random, built from the same row contributions as the gain share, so it has a closed-form interval and a paired difference. An overlap check: how many rows the conversion model's and the S-learner's top 10% share, and the uplift of the rows only one of them picks. `outcome_results` now takes the policy pairs to compare. 6 new tests: Qini against its direct formula and a row-level bootstrap (within 15%), Qini positive for the true uplift order and near zero for a random one, the S-learner recovering a known uplift, and the overlap splitting the gap between two budgets into the rows that differ.
+- **Why:** The brief asks whether ranking by uplift beats ranking by likely buyers. The T-learner sharing its models with the AIPW score could only favour the T-learner, because its ranking is the model term of the score.
+- **Result (validation, conversion, AIPW, per 1,000 contacts, seed 2026):**
+  - Decision: neither uplift model replaces the conversion model. S-learner minus conversion model at the top 10%: -0.03 (-0.32 to 0.26); seeds 2027 and 2028: -0.04 and -0.27. T-learner: -1.58 (-2.20 to -0.97); seeds 2027 and 2028: -1.24 and -1.44.
+  - Top 10%: conversion model 8.76 (7.39 to 10.13), S-learner 8.73 (7.37 to 10.08), T-learner 7.18 (5.93 to 8.43). The T-learner is below the conversion model at every budget from 5% to 50%, with intervals below zero. The S-learner is within 0.5 of it from 5% to 100%; at the top 1% it is 3.39 higher (-1.52 to 8.30).
+  - Share of total gain at the top 10%: 0.89, 0.89 and 0.73.
+  - Qini: conversion model 0.45 (0.38 to 0.52), S-learner 0.44 (0.38 to 0.51), T-learner 0.30 (0.24 to 0.37), random 0.00. Paired: S-learner -0.01 (-0.02 to 0.01), T-learner -0.14 (-0.20 to -0.09).
+  - Plain estimates point the same way at every budget.
+  - Visit (secondary): the S-learner is above the conversion model at the top 10%, 3.00 (1.15 to 4.84), and at the top 1% and 5%; the T-learner is above at the top 1% and below from 20%. Visit Qini differences are not significant for the S-learner and negative for the T-learner. The rule is on conversion, so this does not change the decision.
+  - Ties: 2.25 million validation rows share an S-learner score and 2.19 million a T-learner score, almost all in the low tail. None straddles the 1, 5 or 10% cutoffs; 35,062 tied T-learner rows straddle the 50% cutoff. Over 20 tie orders no estimate moves by more than 0.01.
+  - Seeds: top-10% conversion over seeds 2026 to 2028 is 8.45 to 8.73 for the S-learner and 7.18 to 7.52 for the T-learner.
+  - The conversion-model estimates match the baseline section exactly, so the refit is deterministic.
+- **Decision:** Keep the conversion model. No tuning, because no uplift model won.
+- **Likely cause of the T-learner's deficit, not tested:** control conversions are scarce (2,437 in train), so the control model, and the difference of two models, may be too noisy to rank by.
+- **Metric before and after:** top-10% conversion uplift 8.76 (conversion model) before; 8.76 after, unchanged.
