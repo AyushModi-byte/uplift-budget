@@ -72,6 +72,7 @@
   - Ties: 2.25 million validation rows share an S-learner score and 2.19 million a T-learner score, almost all in the low tail. None straddles the 1, 5 or 10% cutoffs; 35,062 tied T-learner rows straddle the 50% cutoff. Over 20 tie orders no estimate moves by more than 0.01.
   - Seeds: top-10% conversion over seeds 2026 to 2028 is 8.45 to 8.73 for the S-learner and 7.18 to 7.52 for the T-learner.
   - The conversion-model estimates match the baseline section exactly, so the refit is deterministic.
+  - Overlap: the S-learner's and the conversion model's top 10% share 238,781 of 279,592 rows (85.4%); 40,811 rows are picked by only one. On conversion, those rows have similar uplift: 1.24 per 1,000 (0.28 to 2.21) for the S-learner's, 1.47 (-0.25 to 3.19) for the conversion model's, a difference of -0.22 (-2.20 to 1.75). On visit they differ: 26.45 (19.74 to 33.17) against 5.93 (-4.80 to 16.65), a difference of 20.52 (7.87 to 33.17). The conversion model's extra rows visit often in both arms (27.8% treated, 27.3% control), so the ad changes little; this is where the S-learner's visit gain at the top 10% comes from.
 - **Decision:** Keep the conversion model. No tuning, because no uplift model won.
 - **Likely cause of the T-learner's deficit, not tested:** control conversions are scarce (2,437 in train), so the control model, and the difference of two models, may be too noisy to rank by.
 - **Metric before and after:** top-10% conversion uplift 8.76 (conversion model) before; 8.76 after, unchanged.
