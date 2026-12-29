@@ -8,7 +8,7 @@ from typing import Any
 import duckdb
 import lightgbm as lgb
 
-from uplift_budget.config import RESULTS_PATH
+from uplift_budget.config import DATA_SHA256, FULL_PARQUET, RESULTS_PATH
 
 
 def git_commit() -> dict[str, Any]:
@@ -34,6 +34,11 @@ def hardware() -> dict[str, Any]:
 def run_info() -> dict[str, Any]:
     """Date, commit and hardware, recorded with every section of results.json."""
     return {"date": date.today().isoformat(), **git_commit(), "hardware": hardware()}
+
+
+def dataset_info() -> dict[str, str]:
+    """The Parquet file a run read, and the hash of the download it was built from."""
+    return {"path": FULL_PARQUET.as_posix(), "source_sha256": DATA_SHA256}
 
 
 def write_results(section: str, values: dict[str, Any]) -> None:

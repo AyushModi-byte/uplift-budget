@@ -253,8 +253,9 @@ def main() -> None:
     finally:
         con.close()
     results = run_baseline(train, valid, seen)
-    dataset = {"path": path.as_posix(), "source_sha256": config.DATA_SHA256}
-    record.write_results("baseline", {**record.run_info(), "dataset": dataset, **results})
+    record.write_results(
+        "baseline", {**record.run_info(), "dataset": record.dataset_info(), **results}
+    )
 
 
 if __name__ == "__main__":

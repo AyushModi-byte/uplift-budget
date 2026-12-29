@@ -217,7 +217,7 @@ def main() -> None:
         SECTION,
         {
             **record.run_info(),
-            "dataset": {"path": path.as_posix(), "source_sha256": config.DATA_SHA256},
+            "dataset": record.dataset_info(),
             "test_plan": "docs/DEVELOPMENT.md, Test plan",
             "model_seed": config.MODEL_SEEDS[0],
             "stops_from": "decision.validation.stops",

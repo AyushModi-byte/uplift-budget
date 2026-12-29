@@ -283,8 +283,9 @@ def main() -> None:
     finally:
         con.close()
     results = {"validation": run_validation(train, valid), "synthetic": synthetic_check()}
-    dataset = {"path": path.as_posix(), "source_sha256": config.DATA_SHA256}
-    record.write_results("decision", {**record.run_info(), "dataset": dataset, **results})
+    record.write_results(
+        "decision", {**record.run_info(), "dataset": record.dataset_info(), **results}
+    )
 
 
 if __name__ == "__main__":
