@@ -162,7 +162,7 @@ def report(columns: dict[str, dict[str, Any]]) -> str:
         cells = "  ".join(f"{label}: {interval(pick(p), scale)}" for label, p in columns.items())
         lines.append(f"{name:42s} {cells}")
 
-    for k in ("aipw", "plain"):
+    for k in evaluate.ESTIMATORS:
         row(f"main, point adjusted - everyone, {k}", lambda p, k=k: p["main"][k])
     for i, share in enumerate(config.TOP_BUDGETS):
         for k in ("aipw", "plain", "plain_pooled"):
@@ -174,7 +174,7 @@ def report(columns: dict[str, dict[str, Any]]) -> str:
     for k in ("aipw", "plain", "plain_pooled"):
         row(f"gain share top 20%, {k}", lambda p, k=k: p["gain_share"][k], 1.0)
     for i, cost in enumerate(config.CAUTION_COST_RATIOS):
-        for k in ("aipw", "plain"):
+        for k in evaluate.ESTIMATORS:
             row(
                 f"caution r={cost * 1000:.2f}, {k}",
                 lambda p, i=i, k=k: p["price_of_caution"][i][k],

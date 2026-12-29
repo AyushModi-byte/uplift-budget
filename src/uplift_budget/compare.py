@@ -45,7 +45,7 @@ def qini_results(
         **{
             f"{a}_minus_{b}": {
                 kind: evaluate.summarize(terms[a][kind] - terms[b][kind])
-                for kind in ("aipw", "plain")
+                for kind in evaluate.ESTIMATORS
             }
             for a, b in PAIRS
         },

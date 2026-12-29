@@ -9,12 +9,12 @@ from math import sqrt
 from typing import Any
 
 from uplift_budget import config, record
-from uplift_budget.evaluate import Z95
+from uplift_budget.evaluate import ESTIMATORS, Z95
+from uplift_budget.final import interval
 
 SECTION = "added_after_test_run"
 STOP = 0.10
 OTHER_STOPS = (0.05, 0.20)
-ESTIMATORS = ("aipw", "plain")
 
 
 def stop_difference(
@@ -67,11 +67,7 @@ def main() -> None:
     record.write_results(SECTION, section)
     for split in ("validation", "test"):
         for c in section[split]:
-            cells = "  ".join(
-                f"{k}: {c[k]['estimate'] * 1000:.3f} "
-                f"({c[k]['ci95'][0] * 1000:.3f} to {c[k]['ci95'][1] * 1000:.3f})"
-                for k in ESTIMATORS
-            )
+            cells = "  ".join(f"{k}: {interval(c[k], 1000.0)}" for k in ESTIMATORS)
             print(f"{split:10s} stop {c['stop']:.0%} minus {c['minus_stop']:.0%}  {cells}")
 
 

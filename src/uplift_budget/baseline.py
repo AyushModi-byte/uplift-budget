@@ -36,12 +36,12 @@ def budget_estimates(
     return estimates
 
 
+def spread(values: list[float]) -> dict[str, float]:
+    return {"mean": float(np.mean(values)), "min": min(values), "max": max(values)}
+
+
 def spread_by_budget(runs: list[list[dict[str, float]]]) -> list[dict[str, Any]]:
     """Mean, minimum and maximum of each budget's estimates over several runs."""
-
-    def spread(values: list[float]) -> dict[str, float]:
-        return {"mean": float(np.mean(values)), "min": min(values), "max": max(values)}
-
     return [
         {
             "share": budgets[0]["share"],

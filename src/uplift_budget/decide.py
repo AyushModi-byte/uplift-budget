@@ -25,7 +25,6 @@ RULES: dict[str, tuple[str, str] | None] = {
     "lower_adjusted": ("lower95_one_sided", "aipw"),
     "lower_plain": ("lower95_one_sided", "plain"),
 }
-ESTIMATORS = ("aipw", "plain")
 CONTRASTS = (
     ("point_adjusted", "point_plain"),
     ("lower_adjusted", "lower_plain"),
@@ -190,20 +189,11 @@ def synthetic_replication(seed: int, confounding: float) -> dict[str, Any]:
             "from": g["from"],
             "to": g["to"],
             "true": float(rows["uplift"][order[evaluate.row_range(n, g["from"], g["to"])]].mean()),
-            **{k: g[k]["estimate"] for k in ESTIMATORS},
+            **{k: g[k]["estimate"] for k in evaluate.ESTIMATORS},
         }
         for g in groups
     ]
     return {"shortfalls": shortfalls, "groups": group_bias}
-
-
-def spread(values: list[float]) -> dict[str, Any]:
-    return {
-        "mean": float(np.mean(values)),
-        "min": min(values),
-        "max": max(values),
-        "values": values,
-    }
 
 
 def synthetic_scenario(confounding: float) -> dict[str, Any]:
@@ -214,15 +204,16 @@ def synthetic_scenario(confounding: float) -> dict[str, Any]:
     }
     result: dict[str, Any] = {
         "confounding": confounding,
-        "mean_shortfall_over_grid": {rule: spread(v) for rule, v in shortfall.items()},
+        "mean_shortfall_over_grid": {
+            rule: {**baseline.spread(v), "values": v} for rule, v in shortfall.items()
+        },
     }
     for statistic in ("point", "lower"):
         adjusted, plain = f"{statistic}_adjusted", f"{statistic}_plain"
         gaps = [s[adjusted] - s[plain] for run in runs for s in run["shortfalls"]]
+        by_seed = [a - p for a, p in zip(shortfall[adjusted], shortfall[plain], strict=True)]
         result[f"{adjusted}_minus_{plain}"] = {
-            "mean_shortfall_by_seed": spread(
-                [a - p for a, p in zip(shortfall[adjusted], shortfall[plain], strict=True)]
-            ),
+            "mean_shortfall_by_seed": {**baseline.spread(by_seed), "values": by_seed},
             "cells_adjusted_closer": sum(g < 0 for g in gaps),
             "cells_equal": sum(g == 0 for g in gaps),
             "cells_plain_closer": sum(g > 0 for g in gaps),

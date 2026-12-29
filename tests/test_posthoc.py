@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from uplift_budget import config, posthoc
+from uplift_budget.evaluate import ESTIMATORS
 
 
 def groups() -> list[dict[str, Any]]:
@@ -13,7 +14,7 @@ def groups() -> list[dict[str, Any]]:
         {
             "from": a,
             "to": b,
-            **{k: {"estimate": 0.004 / (i + 1), "se": 0.001} for k in posthoc.ESTIMATORS},
+            **{k: {"estimate": 0.004 / (i + 1), "se": 0.001} for k in ESTIMATORS},
         }
         for i, (a, b) in enumerate(pairwise(edges))
     ]

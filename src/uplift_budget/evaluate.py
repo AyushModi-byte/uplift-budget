@@ -15,6 +15,8 @@ import numpy as np
 
 Z95 = NormalDist().inv_cdf(0.975)
 Z_ONE_SIDED_95 = NormalDist().inv_cdf(0.95)
+# The adjusted and the plain estimator, the keys of every estimate below.
+ESTIMATORS = ("aipw", "plain")
 
 
 def aipw_scores(

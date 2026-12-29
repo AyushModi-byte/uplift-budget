@@ -8,8 +8,8 @@ import duckdb
 
 from uplift_budget.checks import source
 from uplift_budget.config import OUTCOMES
+from uplift_budget.evaluate import Z95
 
-Z95 = NormalDist().inv_cdf(0.975)
 # One-sided 5% test with 80% power, matching the lower-bound stopping rule.
 Z_DETECT = NormalDist().inv_cdf(0.95) + NormalDist().inv_cdf(0.80)
 
