@@ -1,10 +1,13 @@
+import json
+import sys
 from math import isclose
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
-from uplift_budget import config, decide, final
+from uplift_budget import config, data, decide, final, record
 from uplift_budget.baseline import Rows
 
 
@@ -63,3 +66,77 @@ def test_max_difference_finds_changed_numbers_and_changed_shape() -> None:
     assert isclose(final.max_difference({"a": [1.0, {"b": 2.5}], "name": "x"}, saved), 0.5)
     assert final.max_difference({"a": [1.0], "name": "x"}, saved) == float("inf")
     assert final.max_difference({"a": [1.0, {"c": 2.0}], "name": "x"}, saved) == float("inf")
+
+
+def saved_results(validation: dict[str, Any]) -> dict[str, Any]:
+    """results.json as the earlier milestones would have written it for these numbers."""
+    saved = {
+        "decision": {
+            "validation": {
+                "groups": validation["groups"],
+                "stops": decide.stopping_points(validation["groups"]),
+                "gain_share": validation["gain_share"],
+                "net_value": validation["net_value"],
+            }
+        },
+        "baseline": {
+            "outcomes": {
+                "conversion": {
+                    "policies": {"conversion_model": {"budgets": validation["budgets"]}},
+                    "conversion_model_minus_random": validation["conversion_model_minus_random"],
+                }
+            }
+        },
+    }
+    return dict(json.loads(json.dumps(saved)))
+
+
+def test_rehearsal_reproducing_the_saved_results_differs_by_zero(result: dict[str, Any]) -> None:
+    differences = final.rehearsal_differences(result, saved_results(result))
+    assert set(differences) == {
+        "groups",
+        "stops",
+        "gain_share",
+        "net_value",
+        "budgets",
+        "conversion_model_minus_random",
+    }
+    assert max(differences.values()) == 0.0
+
+
+def test_rehearsal_reports_a_changed_saved_number(result: dict[str, Any]) -> None:
+    saved = saved_results(result)
+    saved["decision"]["validation"]["net_value"][0]["point_adjusted"]["aipw"]["estimate"] += 1e-6
+    differences = final.rehearsal_differences(result, saved)
+    assert isclose(differences["net_value"], 1e-6, rel_tol=1e-6)
+    assert differences["groups"] == 0.0
+
+
+def run_main(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, saved: dict[str, Any], dirty: bool
+) -> None:
+    path = tmp_path / "results.json"
+    path.write_text(json.dumps(saved))
+    monkeypatch.setattr(config, "RESULTS_PATH", path)
+    monkeypatch.setattr(record, "git_commit", lambda: {"commit": "abc", "dirty": dirty})
+
+    def no_data() -> None:
+        raise AssertionError("data was read")
+
+    monkeypatch.setattr(data, "connect", no_data)
+    monkeypatch.setattr(sys, "argv", ["final"])
+    final.main()
+
+
+def test_test_run_refuses_uncommitted_changes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    with pytest.raises(SystemExit, match="Commit every change"):
+        run_main(monkeypatch, tmp_path, {}, dirty=True)
+
+
+def test_test_run_refuses_to_read_the_test_split_twice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    with pytest.raises(SystemExit, match="read only once"):
+        run_main(monkeypatch, tmp_path, {"final": {"test": {}}}, dirty=False)
