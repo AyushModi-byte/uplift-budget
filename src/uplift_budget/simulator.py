@@ -5,17 +5,14 @@ Run `python -m uplift_budget.simulator` to redraw the README chart.
 
 import json
 from pathlib import Path
-from typing import Any
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.figure import Figure
+from typing import TYPE_CHECKING, Any
 
 from uplift_budget import config
 
-RULES = {
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
+
+RULE_LABELS = {
     "point_adjusted": "Main rule: stop when adjusted uplift is at or below the cost",
     "lower_adjusted": "Cautious rule: stop when the lower 95% bound is at or below the cost",
     "full_budget": "Spend the whole budget",
@@ -67,7 +64,13 @@ def net_value_by_stop(test: dict[str, Any], budget: float, cost: float) -> list[
     ]
 
 
-def net_value_figure(test: dict[str, Any], budget: float, cost: float) -> Figure:
+def net_value_figure(test: dict[str, Any], budget: float, cost: float) -> "Figure":
+    # Imported here so that the Streamlit page, which draws its own chart, never loads it.
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     points = net_value_by_stop(test, budget, cost)
     chosen = rule_outcome(test, budget, cost, "point_adjusted")["stop"]
     labels = [f"{p['stop']:.0%}" for p in points]
