@@ -2,7 +2,8 @@
 
 ## File map
 
-- `README.md`: problem, results, architecture, how to run, design decisions, limitations, credits.
+- `README.md`: problem, results, architecture, how to run, design decisions, limitations, credits, licence.
+- `LICENSE`: MIT licence for the code; the data keeps its own licence.
 - `docs/DEVELOPMENT.md`: this file map and the work log.
 - `pyproject.toml`: project metadata and the ruff, mypy and pytest settings.
 - `uv.lock`: exact versions of all dependencies.
@@ -132,6 +133,19 @@
 - **How the demo was checked:** each frame is a screenshot of the live page, taken only after Streamlit finished rerunning. For every frame, the cost on the slider, the stopping point and the three headline numbers were checked against `final.test` in `results.json` before the frame was kept. Frame timings are set when the GIF is assembled: each result is held for 2 seconds, and each slider step is shown for 0.08 seconds.
 - **Failed attempts:** Playwright's own video recording needs a separate ffmpeg download and blurs small text, so frames are screenshots instead. The first frame-by-frame recording caught Streamlit mid-rerun, showing one cost with the previous cost's numbers; waiting for the rerun before each screenshot fixed it.
 - **Why:** A reader should get the answer and see the simulator before reading the method.
+- **Metric before and after:** none; no estimate changed.
+
+### 2026-12-29: README tightened and licence added
+
+- **What changed:** The bottom line now states the cost assumption first and calls dataset rows records. Four one-sentence findings sit above the results table, and the earlier three findings sit below it. The table keeps six rows; the five it dropped (top 20% uplift and its gain over random, the three price-of-caution costs, and 10% against 20%) are already listed with their validation values in the final test run entry above. The README keeps five design decisions and six limitations, and each credit is one line. The code is under the MIT licence, declared in `LICENSE` and `pyproject.toml`; the data keeps its own licence.
+- **Corrections:** The README said the two stopping rules stop at the same group at the other 18 costs. In `decision.validation.disagreements` they differ at 6 of the 21 costs at budget 100% (0.1, 0.40, 0.50, 0.63, 2.0 and 7.9 per 1,000), so the other 15 agree; the test plan below makes the same error ("at every other grid cost") and is left as it was fixed. The price of caution was measured at the three planned costs only, not at every cost. The README also said the point rule had the smallest shortfall in the simulation; with confounded arms the plain lower-bound rule was slightly smaller (0.032 against 0.034 per 1,000), so the point rule was best among the adjusted rules only.
+- **Design decisions moved from the README:**
+  - Group uplift is measured from the AIPW scores, not taken from the model: a threshold decision depends on the level of the uplift, and model scores are not calibrated for that.
+  - Conversion is the primary outcome and visit the secondary, fixed before modelling. Conversion is what a campaign aims at, but it is rare (0.29%), so its estimates are noisier.
+  - The 60/20/20 split is stratified by treatment and conversion and stored once. A larger validation set would tighten the cutoffs; a larger training set would improve the models.
+  - Score ties are broken in a seeded random order; see the tie checks under Evaluation and baselines.
+  - DuckDB converts the compressed CSV to Parquet with a 4 GB memory limit, so the uncompressed CSV is never written to disk.
+- **Limitations moved from the README:** float32 storage merges some distinct values of f2 and f10 (see Data preparation and checks); the effect is expected to be small but has not been measured. The data file is likely the corrected v2.1 release, but that is unconfirmed: the Criteo page redirects to Hugging Face, and its erratum could not be read. Hashed features and merged advertisers now share one README line with the population limit.
 - **Metric before and after:** none; no estimate changed.
 
 ## Test plan
